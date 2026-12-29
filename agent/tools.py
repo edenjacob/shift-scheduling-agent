@@ -2,6 +2,7 @@
 
 import csv
 import inspect
+import io
 import json
 import shutil
 from collections.abc import Callable
@@ -148,7 +149,7 @@ class Toolbox:
         existing = [a for i in self.current.values() for a in self.schedules[i][1]]
         solution = solve(self.plant, week_start, existing)
         if not solution.feasible:
-            return {"status": "infeasible", "missing": [
+            return {"status": "infeasible", "week_start": week_start, "missing": [
                 {"date": day, "shift": shift, "skill": skill, "people_short": count,
                  "could_be_asked_to_come": self._qualified_off(day, shift, skill)}
                 for (day, shift, skill), count in solution.missing.items()
@@ -203,6 +204,37 @@ class Toolbox:
 
     def reject(self, request_id: str) -> Result:
         return {"status": "rejected_by_user", **self._describe(self._take(request_id))}
+
+    def describe(self, request_id: str) -> Result:
+        return self._describe(self.pending[request_id])
+
+    def violations(self, schedule_id: str) -> list[dict[str, str]]:
+        return self.validate_schedule(schedule_id)["violations"]
+
+    def previous(self, schedule_id: str) -> str | None:
+        """Return the id of the version before this one, for the same week."""
+        week = self.schedules[schedule_id][0]
+        ids = [i for i, (w, _) in self.schedules.items() if w == week]
+        position = ids.index(schedule_id)
+        return ids[position - 1] if position else None
+
+    def schedule_csv(self, schedule_id: str) -> bytes:
+        output = io.StringIO(newline="")
+        writer = csv.writer(output)
+        writer.writerow(["date", "shift", "skill", "employee_id", "name"])
+        for a in self.schedules[schedule_id][1]:
+            name = self.plant.employees[a.employee_id].name
+            writer.writerow([a.date, a.shift, a.skill, a.employee_id, name])
+        return output.getvalue().encode("utf-8-sig")
+
+    def save_schedule(self, schedule_id: str, folder: Path) -> Path:
+        """Save a schedule the user approved. An invalid schedule is refused."""
+        if self.violations(schedule_id):
+            raise ValueError("A schedule with violations cannot be approved")
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"schedule_{self.schedules[schedule_id][0]}.csv"
+        path.write_bytes(self.schedule_csv(schedule_id))
+        return path
 
     # Helpers
 

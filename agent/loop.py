@@ -1,6 +1,7 @@
 """The agent loop: the model picks tools, the code runs them, the user approves writes."""
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -77,6 +78,7 @@ class Agent:
     """One conversation. Create a new agent to start a new one."""
 
     def __init__(self, client: Any, model: str, toolbox: Toolbox) -> None:
+        self.on_tool: Callable[[str], None] = lambda name: None  # lets the app show progress
         self._client = client
         self._model = model
         self._toolbox = toolbox
@@ -142,6 +144,7 @@ class Agent:
             })
             for call in calls:
                 name, arguments = call.function.name, call.function.arguments
+                self.on_tool(name)
                 result = self._toolbox.call(name, arguments)
                 if result.get("status") == "awaiting_approval":
                     self._waiting[result["request_id"]] = (call.id, arguments)

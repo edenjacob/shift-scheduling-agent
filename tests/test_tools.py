@@ -135,3 +135,23 @@ def test_mistakes_return_an_error(
 
 def test_broken_json_returns_an_error(box: Toolbox) -> None:
     assert "Bad arguments" in box.call("solve_schedule", "{week")["error"]
+
+
+def test_only_a_valid_schedule_is_saved(box: Toolbox, tmp_path: Path) -> None:
+    schedule_id = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    path = box.save_schedule(schedule_id, tmp_path / "output")
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "date,shift,skill,employee_id,name"
+    assert len(lines) == 85
+
+    box.approve(dana_off(box)["request_id"])
+    with pytest.raises(ValueError, match="violations"):
+        box.save_schedule(schedule_id, tmp_path / "other")
+    assert not (tmp_path / "other").exists()
+
+
+def test_previous_version_is_from_the_same_week(box: Toolbox) -> None:
+    first = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    second = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    assert box.previous(first) is None
+    assert box.previous(second) == first

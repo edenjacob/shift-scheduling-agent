@@ -8,13 +8,13 @@ fictional plastics plant, and updates it when something changes. One agent, one 
 Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 
 ## Structure
-- `agent/`: configuration, tools and the agent loop
+- `agent/`: configuration, tools, the agent loop, and `view.py` (Hebrew text and the table)
 - `data/`: `generate.py` (fixed seed) and the CSV files
 - `evaluation/`: questions, success rule and results of every run
 - `tests/`: automated tests
 - `app.py`: Streamlit interface
 
-Some of these do not exist yet. Create them when they are needed.
+`evaluation/` does not exist yet. Create it when it is needed.
 
 ## How it works
 1. The manager writes in Hebrew, and the model picks a tool (`agent/loop.py`).
@@ -25,6 +25,7 @@ Some of these do not exist yet. Create them when they are needed.
 ## Commands
 - Install: `pip install -r requirements-dev.txt`
 - Create the data again: `python data/generate.py`
+- Run the app: `streamlit run app.py`
 - Test: `pytest`
 
 ## Scheduling rules
@@ -60,7 +61,7 @@ Some of these do not exist yet. Create them when they are needed.
 - Don't delete, skip or weaken a test to make it pass.
 
 ## Tests
-- Run `pytest` and `ruff check --extend-select S agent` before every commit.
+- Run `pytest` and `ruff check --extend-select S agent app.py` before every commit.
 - Expected values come from the scheduling rules, not from the code.
 - Automated tests never call the real model.
 - After changing the prompt or a tool description, also try it with both configured models.

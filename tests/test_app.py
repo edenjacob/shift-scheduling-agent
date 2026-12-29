@@ -1,0 +1,119 @@
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import FakeModel, say, use
+from streamlit.testing.v1 import AppTest
+
+import agent.loop
+from agent.tools import Toolbox
+
+APP = Path(__file__).parent.parent / "app.py"
+WEEK = "2027-01-03"
+DANA_OFF = ("update_availability", {"employee": "E06", "date": "2027-01-05", "shift": "all",
+                                    "available": False})
+
+
+@pytest.fixture
+def saved(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    monkeypatch.setenv("LLM_BASE_URL", "https://example.test/v1")
+    monkeypatch.setenv("LLM_API_KEY", "test-key")
+    monkeypatch.setenv("LLM_MODELS", "maker/big,maker/small")
+    ids: list[str] = []
+    monkeypatch.setattr(Toolbox, "save_schedule", lambda self, i, folder: ids.append(i))
+    return ids
+
+
+def open_app(monkeypatch: pytest.MonkeyPatch, *replies: Any) -> AppTest:
+    model = FakeModel(*replies)
+    monkeypatch.setattr(agent.loop, "make_client", lambda config: model)
+    app = AppTest.from_file(str(APP), default_timeout=30).run()
+    assert not app.exception
+    return app
+
+
+def press(app: AppTest, label: str) -> AppTest:
+    next(b for b in app.button if b.label == label).click().run()
+    assert not app.exception
+    return app
+
+
+def labels(app: AppTest) -> list[str]:
+    return [b.label for b in app.button]
+
+
+def test_opens_with_a_valid_schedule_and_examples(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, say("שלום"))
+    assert "אין הפרות" in app.success[0].value
+    assert 3 <= sum("2027" in label or "יוסי" in label for label in labels(app)) <= 5
+    assert app.selectbox[0].options == ["big", "small"]
+
+
+def test_change_waits_for_approval_then_updates_the_schedule(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, use(DANA_OFF), use(("solve_schedule", {"week_start": WEEK})),
+                   use(("validate_schedule", {"schedule_id": "S2"})), say("שירה מחליפה את דנה"))
+    app.chat_input[0].set_value("דנה לא זמינה").run()
+    assert {"אשר", "דחה"} <= set(labels(app))
+    assert app.chat_input[0].disabled
+    assert app.session_state["toolbox"].current[WEEK] == "S1"
+
+    press(app, "אשר")
+    assert app.session_state["toolbox"].current[WEEK] == "S2"
+    assert "שירה מחליפה את דנה" in [m.value for m in app.markdown]
+    assert "3 צעדים" in app.expander[0].label
+    assert saved == []
+    press(app, "אשר סידור")
+    assert saved == ["S2"]
+
+
+def test_rejection_keeps_the_schedule(monkeypatch: pytest.MonkeyPatch, saved: list[str]) -> None:
+    app = open_app(monkeypatch, use(DANA_OFF), say("לא שיניתי כלום"))
+    app.chat_input[0].set_value("דנה לא זמינה").run()
+    press(app, "דחה")
+    assert app.session_state["toolbox"].current[WEEK] == "S1"
+    assert ("E06", "2027-01-05", "evening") in app.session_state["toolbox"].plant.available
+
+
+def test_impossible_week_is_shown_with_the_gap(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, use(("solve_schedule", {"week_start": "2027-01-10"})), say("אין"))
+    app.chat_input[0].set_value("בנה את השבוע השני").run()
+    assert app.session_state["week"] == "2027-01-10"
+    assert "חסר מנהל משמרת (1)" in app.error[0].value
+    assert "אשר סידור" not in labels(app)
+
+
+def test_failure_shows_a_message_and_not_a_traceback(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, RuntimeError("secret detail"))
+    app.chat_input[0].set_value("שלום").run()
+    assert not app.exception
+    assert "משהו השתבש" in app.warning[0].value
+    assert "secret detail" not in str(app.main)
+
+
+def test_new_conversation_and_model_change_start_over(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, say("תשובה"))
+    app.chat_input[0].set_value("שאלה").run()
+    assert len(app.session_state["history"]) == 2
+    press(app, "שיחה חדשה")
+    assert app.session_state["history"] == []
+    app.chat_input[0].set_value("שאלה").run()
+    app.selectbox[0].select("maker/small").run()
+    assert app.session_state["history"] == []
+    assert app.session_state["model"] == "maker/small"
+
+
+def test_missing_settings_are_explained(monkeypatch: pytest.MonkeyPatch, saved: list[str]) -> None:
+    monkeypatch.setenv("LLM_MODELS", " ")
+    app = AppTest.from_file(str(APP), default_timeout=30).run()
+    assert not app.exception
+    assert "לא מוגדרת" in app.error[0].value
