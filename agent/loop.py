@@ -1,0 +1,156 @@
+"""The agent loop: the model picks tools, the code runs them, the user approves writes."""
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from openai import APIError, OpenAI, RateLimitError
+
+from agent.config import Config
+from agent.plant import shift_day
+from agent.tools import TOOL_SCHEMAS, Result, Toolbox
+
+MAX_STEPS = 8
+TIMEOUT_SECONDS = 60
+MAX_TOKENS = 3000
+
+RULES = """You help the production manager of a plastics plant plan weekly shifts.
+Always answer in short, plain Hebrew. The manager is not technical: never mention tool names, \
+schedule ids or JSON.
+
+Rules:
+- Take every fact from the tools. Never build or change a schedule yourself.
+- When someone cannot work, or can only work some shifts, call update_availability first. \
+For "only mornings", mark the evening and the night as unavailable.
+- After an approved change, call solve_schedule and then validate_schedule. \
+Always validate a schedule before you present it, and present it only if it is valid.
+- The app shows the full schedule in a table next to the chat. Never list the whole schedule \
+in your answer: say that it is ready, and mention only what the user asked about.
+- After a change, say who replaces whom and what else moved, only from the "changes" result.
+- Send all the availability changes of one request together, so the user approves once.
+- If the changes are empty, say that the schedule did not have to change.
+- An approved change is final. Do not ask for approval again, continue to the schedule.
+- If the user rejects a change, stop and say that nothing was changed.
+- If there is no solution, say which requirement is not covered. Then call get_availability \
+for that week and suggest asking the people in "could_be_asked_to_come". The others with that \
+role are already needed. Do not present a partial schedule.
+- If several employees match a name, ask which one and mention their roles.
+- If the week is not clear, ask. If the data does not contain the answer, say so.
+
+Shifts: morning 06:00-14:00, evening 14:00-22:00, night 22:00-06:00.
+Roles: shift_manager = מנהל משמרת, machine_operator = מפעיל מכונות, \
+quality_inspector = מבקר איכות.
+The data covers these dates only:
+"""
+
+
+@dataclass(frozen=True)
+class Step:
+    tool: str
+    arguments: str
+    result: Result
+
+
+@dataclass
+class Turn:
+    status: Literal["answer", "approval", "error"]
+    text: str = ""
+    steps: list[Step] = field(default_factory=list)
+    requests: int = 0
+
+
+def make_client(config: Config) -> OpenAI:
+    # The client waits and retries by itself on a rate limit
+    return OpenAI(base_url=config.base_url, api_key=config.api_key,
+                  timeout=TIMEOUT_SECONDS, max_retries=2)
+
+
+def system_prompt(toolbox: Toolbox) -> str:
+    dates = sorted({day for day, _, _ in toolbox.plant.required})
+    names = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    weeks = [", ".join(f"{name} {shift_day(start, i)}" for i, name in enumerate(names))
+             for start in dates[::7]]
+    return RULES + "\n".join(f"Week {i}: {week}" for i, week in enumerate(weeks, start=1))
+
+
+class Agent:
+    """One conversation. Create a new agent to start a new one."""
+
+    def __init__(self, client: Any, model: str, toolbox: Toolbox) -> None:
+        self._client = client
+        self._model = model
+        self._toolbox = toolbox
+        self._messages: list[Result] = [
+            {"role": "system", "content": system_prompt(toolbox)}
+        ]
+        self._waiting: dict[str, tuple[str, str]] = {}  # request id -> call id, arguments
+        self._turn = Turn("answer")
+
+    @property
+    def waiting(self) -> list[str]:
+        """Requests the user has to approve or reject."""
+        return list(self._waiting)
+
+    def send(self, text: str) -> Turn:
+        if self._waiting:
+            raise ValueError("Approve or reject the pending change first")
+        self._messages.append({"role": "user", "content": text})
+        self._turn = Turn("answer")
+        return self._run()
+
+    def decide(self, decisions: dict[str, bool]) -> Turn:
+        """Continue after the user decided on every waiting request."""
+        if not self._waiting or decisions.keys() != self._waiting.keys():
+            raise ValueError("Decide on every pending change")
+        for request_id, approved in decisions.items():
+            call_id, arguments = self._waiting.pop(request_id)
+            act = self._toolbox.approve if approved else self._toolbox.reject
+            self._record(call_id, "update_availability", arguments, act(request_id))
+        return self._run()
+
+    def _record(self, call_id: str, tool: str, arguments: str, result: Result) -> None:
+        self._turn.steps.append(Step(tool, arguments, result))
+        self._messages.append({"role": "tool", "tool_call_id": call_id,
+                               "content": json.dumps(result, ensure_ascii=False)})
+
+    def _run(self) -> Turn:
+        turn = self._turn
+        while turn.requests < MAX_STEPS:
+            turn.requests += 1
+            try:
+                response = self._client.chat.completions.create(
+                    model=self._model, messages=self._messages, tools=TOOL_SCHEMAS,
+                    temperature=0, max_tokens=MAX_TOKENS,
+                )
+            except RateLimitError:
+                return self._stop("error", "המודל עמוס כרגע. נסו שוב בעוד דקה.")
+            except APIError:
+                return self._stop("error", "לא הצלחתי להתחבר למודל. נסו שוב.")
+            message = response.choices[0].message if response.choices else None
+            calls = (message.tool_calls or []) if message else []
+            if not calls:
+                text = ((message.content or "") if message else "").strip()
+                if not text:
+                    return self._stop("error", "המודל לא החזיר תשובה. נסו שוב.")
+                self._messages.append({"role": "assistant", "content": text})
+                return self._stop("answer", text)
+
+            self._messages.append({
+                "role": "assistant", "content": message.content or "",
+                "tool_calls": [{"id": c.id, "type": "function", "function": {
+                    "name": c.function.name, "arguments": c.function.arguments}} for c in calls],
+            })
+            for call in calls:
+                name, arguments = call.function.name, call.function.arguments
+                result = self._toolbox.call(name, arguments)
+                if result.get("status") == "awaiting_approval":
+                    self._waiting[result["request_id"]] = (call.id, arguments)
+                else:
+                    self._record(call.id, name, arguments, result)
+            if self._waiting:
+                return self._stop("approval", "")
+        return self._stop("error", "לא הצלחתי לסיים את הבקשה. נסו לנסח אותה אחרת.")
+
+    def _stop(self, status: Literal["answer", "approval", "error"], text: str) -> Turn:
+        self._turn.status, self._turn.text = status, text
+        return self._turn

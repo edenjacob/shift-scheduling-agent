@@ -1,0 +1,137 @@
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from agent.plant import DATA_DIR
+from agent.tools import TOOL_SCHEMAS, Toolbox
+
+WEEK_1, WEEK_2, TUESDAY = "2027-01-03", "2027-01-10", "2027-01-05"
+
+
+@pytest.fixture
+def box(tmp_path: Path) -> Toolbox:
+    return Toolbox(tmp_path / "work")
+
+
+def call(box: Toolbox, name: str, **arguments: Any) -> dict[str, Any]:
+    result = box.call(name, json.dumps(arguments))
+    json.dumps(result)  # every result must be valid JSON
+    return result
+
+
+def dana_off(box: Toolbox) -> dict[str, Any]:
+    return call(box, "update_availability", employee="דנה", date=TUESDAY, shift="all",
+                available=False)
+
+
+def test_model_sees_only_the_four_tools(box: Toolbox) -> None:
+    names = {s["function"]["name"] for s in TOOL_SCHEMAS}
+    assert names == {"get_availability", "update_availability", "solve_schedule",
+                     "validate_schedule"}
+    for hidden in ("approve", "reject", "_find"):
+        assert "Unknown tool" in call(box, hidden)["error"]
+
+
+def test_get_availability_for_one_and_for_all(box: Toolbox) -> None:
+    one = call(box, "get_availability", week_start=WEEK_1, employee="E13")["employees"]
+    assert [e["employee"] for e in one] == ["שירה גבאי (E13)"]
+    assert all("night" in shifts for shifts in one[0]["unavailable"].values())
+    assert len(one[0]["unavailable"]) == 7
+    assert len(call(box, "get_availability", week_start=WEEK_1)["employees"]) == 20
+
+
+def test_nothing_is_written_before_approval(box: Toolbox, tmp_path: Path) -> None:
+    file = tmp_path / "work" / "availability.csv"
+    before = file.read_bytes()
+    request = dana_off(box)
+    assert request["status"] == "awaiting_approval"
+    assert file.read_bytes() == before
+    assert ("E06", TUESDAY, "evening") in box.plant.available
+
+
+def test_approval_saves_only_the_requested_change(box: Toolbox, tmp_path: Path) -> None:
+    original = (DATA_DIR / "availability.csv").read_bytes()
+    before = box.plant.available
+    box.approve(dana_off(box)["request_id"])
+    expected = {("E06", TUESDAY, s) for s in ("morning", "evening", "night")}
+    assert before - box.plant.available == expected
+    assert box.plant.available <= before
+    assert Toolbox(tmp_path / "work").plant.available == box.plant.available  # saved to disk
+    assert (DATA_DIR / "availability.csv").read_bytes() == original
+
+
+def test_rejection_changes_nothing_and_ends_the_request(box: Toolbox) -> None:
+    before = box.plant.available
+    request_id = dana_off(box)["request_id"]
+    assert box.reject(request_id)["status"] == "rejected_by_user"
+    assert box.plant.available == before
+    with pytest.raises(ValueError, match="No pending request"):
+        box.approve(request_id)
+
+
+def test_full_cancellation_flow(box: Toolbox) -> None:
+    first = call(box, "solve_schedule", week_start=WEEK_1)
+    assert "changes" not in first
+    box.approve(dana_off(box)["request_id"])
+    assert not call(box, "validate_schedule", schedule_id=first["schedule_id"])["valid"]
+
+    second = call(box, "solve_schedule", week_start=WEEK_1)
+    assert call(box, "validate_schedule", schedule_id=second["schedule_id"])["valid"]
+    assert {"employee": "דנה פרץ (E06)", "date": TUESDAY, "shift": "evening",
+            "skill": "machine_operator"} in second["changes"]["removed"]
+    assert len(second["changes"]["removed"]) == len(second["changes"]["added"]) <= 3
+
+
+def test_infeasible_week_names_the_gap_and_who_is_off(box: Toolbox) -> None:
+    result = call(box, "solve_schedule", week_start=WEEK_2)
+    assert result["status"] == "infeasible"
+    assert "schedule_id" not in result
+    [gap] = result["missing"]
+    assert (gap["date"], gap["skill"], gap["people_short"]) == ("2027-01-15", "shift_manager", 1)
+    assert gap["could_be_asked_to_come"] == [
+        "אבי מזרחי (E01)", "רונית שגב (E02)", "יוסי לוי (E03)"]
+
+
+def test_label_from_a_tool_result_is_accepted(box: Toolbox) -> None:
+    for label in ("יוסי לוי (E03)", "יוסי לוי (E07)"):
+        found = call(box, "get_availability", week_start=WEEK_1, employee=label)["employees"]
+        assert [e["employee"] for e in found] == [label]
+
+
+def test_change_that_changes_nothing_needs_no_approval(box: Toolbox) -> None:
+    result = call(box, "update_availability", employee="E06", date=TUESDAY, shift="morning",
+                  available=True)
+    assert result["status"] == "already_so"
+    assert box.pending == {}
+
+
+def test_shared_name_asks_which_employee(box: Toolbox) -> None:
+    for name in ("יוסי לוי", "יוסי"):
+        error = call(box, "get_availability", week_start=WEEK_1, employee=name)["error"]
+        assert "ask the user" in error and "E03" in error and "E07" in error
+
+
+@pytest.mark.parametrize(("name", "arguments", "message"), [
+    ("get_availability", {"week_start": WEEK_1, "employee": "משה"}, "No employee"),
+    ("get_availability", {"week_start": "2027-01-04"}, "not a Sunday"),
+    ("solve_schedule", {"week_start": "2027-03-07"}, "No data"),
+    ("solve_schedule", {"week_start": "next week"}, "No data"),
+    ("solve_schedule", {}, "Bad arguments"),
+    ("solve_schedule", {"week_start": WEEK_1, "force": "yes"}, "Bad arguments"),
+    ("validate_schedule", {"schedule_id": "S9"}, "Unknown schedule"),
+    ("update_availability",
+     {"employee": "E06", "date": TUESDAY, "shift": "noon", "available": False}, "Unknown shift"),
+    ("update_availability",
+     {"employee": "E06", "date": TUESDAY, "shift": "all", "available": "false"}, "must be a bool"),
+])
+def test_mistakes_return_an_error(
+    box: Toolbox, name: str, arguments: dict[str, Any], message: str
+) -> None:
+    assert message in call(box, name, **arguments)["error"]
+    assert box.pending == {}
+
+
+def test_broken_json_returns_an_error(box: Toolbox) -> None:
+    assert "Bad arguments" in box.call("solve_schedule", "{week")["error"]
