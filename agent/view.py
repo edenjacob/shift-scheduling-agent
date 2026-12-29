@@ -1,5 +1,6 @@
 """Turn data into the Hebrew text and tables that the app shows."""
 
+from collections import Counter
 from collections.abc import Iterable
 from datetime import date
 from html import escape
@@ -12,6 +13,9 @@ SHIFT_NAMES = {"morning": "בוקר", "evening": "ערב", "night": "לילה"}
 SKILL_NAMES = {"shift_manager": "מנהל משמרת", "machine_operator": "מפעיל מכונות",
                "quality_inspector": "מבקר איכות"}
 SKILL_SHORT = {"shift_manager": "מנ׳", "machine_operator": "מפ׳", "quality_inspector": "אכ׳"}
+SHIFT_ICONS = {"morning": "☀\ufe0e", "evening": "◐", "night": "☾"}
+SKILL_GROUPS = {"shift_manager": "מנהלי משמרת", "machine_operator": "מפעילי מכונות",
+                "quality_inspector": "מבקרי איכות"}
 TOOL_NAMES = {"get_availability": "בדיקת זמינות", "update_availability": "עדכון זמינות",
               "solve_schedule": "בניית סידור", "validate_schedule": "בדיקת הסידור"}
 RULE_NAMES = {
@@ -97,6 +101,129 @@ def schedule_table(plant: Plant, week_start: str, schedule: Iterable[Assignment]
         total = sum(key[0] == employee_id for key in now)
         rows.append(f'<tr><th class="name">{escape(employee.name)} <small>{employee_id}</small></th>'
                     f'{"".join(cells)}<td class="day">{total}/{employee.max_shifts}</td></tr>')
-    return (f'<div class="schedule"><table><thead><tr><th class="name" rowspan="2">עובד/ת</th>{head}'
+    return (f'<div class="schedule full"><table><thead><tr><th class="name" rowspan="2">עובד/ת</th>{head}'
             f'<th class="day" rowspan="2">סה״כ</th></tr><tr>{shifts}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
+def _main_skill(plant: Plant, employee_id: str) -> str:
+    """Return the group an employee is listed in. Some employees have two skills."""
+    return next(s for s in SKILL_NAMES if s in plant.employees[employee_id].skills)
+
+
+def _person(plant: Plant, employee_id: str) -> str:
+    return f"{escape(plant.employees[employee_id].name)} <small>{employee_id}</small>"
+
+
+def _table(kind: str, head: Iterable[str], rows: Iterable[str]) -> str:
+    cells = "".join(f"<th>{h}</th>" for h in head)
+    return (f'<div class="schedule {kind}"><table><thead><tr>{cells}</tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>')
+
+
+def _chip(a: Assignment, group: str, state: str = "") -> str:
+    text = f"{SHIFT_ICONS[a.shift]} {SHIFT_NAMES[a.shift]}"
+    if a.skill != group:
+        text += f"<small>{SKILL_NAMES[a.skill]}</small>"
+    note = {"new": " – שיבוץ חדש", "gone": " – הוסר"}.get(state, "")
+    return (f'<span class="chip {a.skill} {a.shift} {state}" '
+            f'title="{SKILL_NAMES[a.skill]}{note}">{text}</span>')
+
+
+def week_table(plant: Plant, week_start: str, schedule: Iterable[Assignment],
+               previous: Iterable[Assignment] | None = None,
+               skill: str | None = None, search: str = "") -> str:
+    """Return a row for each employee and a column for each day, grouped by role."""
+    now = set(schedule)
+    before = now if previous is None else set(previous)
+    days = week_days(week_start)
+    rows = []
+    for group, title in SKILL_GROUPS.items():
+        people = [
+            i for i, e in plant.employees.items()
+            if _main_skill(plant, i) == group and (skill is None or skill in e.skills)
+            and search.strip() in f"{e.name} {i}"
+        ]
+        if people:
+            rows.append(f'<tr class="group"><th colspan="9"><i class="{group}"></i>{title} '
+                        f'<small>{len(people)}</small></th></tr>')
+        for employee_id in people:
+            cells = []
+            for day in days:
+                chips = [_chip(a, group, "gone") for a in sorted(before - now)
+                         if a[:2] == (employee_id, day)]
+                chips += [_chip(a, group, "" if a in before else "new") for a in sorted(now)
+                          if a[:2] == (employee_id, day)]
+                cells.append(f"<td>{''.join(chips) or '<b class=off>–</b>'}</td>")
+            total = sum(a.employee_id == employee_id for a in now)
+            rows.append(f'<tr><th class="name">{_person(plant, employee_id)}</th>{"".join(cells)}'
+                        f"<td>{total}/{plant.employees[employee_id].max_shifts}</td></tr>")
+    if not rows:
+        return '<div class="empty">לא נמצאו עובדים מתאימים.</div>'
+    head = [f"{DAYS[date.fromisoformat(d).weekday()]}<br><small>{date.fromisoformat(d).day}."
+            f"{date.fromisoformat(d).month}</small>" for d in days]
+    return _table("week", ["עובד/ת", *head, "סה״כ"], rows)
+
+
+def day_table(plant: Plant, day: str, schedule: Iterable[Assignment],
+              previous: Iterable[Assignment] | None = None) -> str:
+    """Return who works in each shift of one day."""
+    now = sorted(a for a in schedule if a.date == day)
+    before = set(now if previous is None else previous)
+    rows = []
+    for skill, name in SKILL_NAMES.items():
+        cells = []
+        for shift in SHIFTS:
+            people = "".join(
+                f'<span class="chip {skill} morning {"" if a in before else "new"}">'
+                f"{_person(plant, a.employee_id)}</span>"
+                for a in now if a.shift == shift and a.skill == skill)
+            cells.append(f"<td>{people or '<b class=off>–</b>'}</td>")
+        rows.append(f'<tr><th class="name">{name}</th>{"".join(cells)}</tr>')
+    status = []
+    for shift in SHIFTS:
+        needed = sum(n for (d, s, _), n in plant.required.items() if (d, s) == (day, shift))
+        count = sum(a.shift == shift for a in now)
+        status.append(f"<td>{'✔' if count == needed else '✖'} {count}/{needed}</td>")
+    rows.append(f'<tr class="total"><th class="name">איוש</th>{"".join(status)}</tr>')
+    return _table("day-view", ["תפקיד", *(f"{SHIFT_ICONS[s]} {SHIFT_NAMES[s]}" for s in SHIFTS)],
+                  rows)
+
+
+def changes(schedule: Iterable[Assignment], previous: Iterable[Assignment] | None,
+            ) -> list[tuple[tuple[str, str, str], list[str], list[str]]]:
+    """Return each changed place (date, shift, skill) with the ids before and after."""
+    now = set(schedule)
+    before = now if previous is None else set(previous)
+    places: dict[tuple[str, str, str], tuple[list[str], list[str]]] = {}
+    for side, moved in enumerate((before - now, now - before)):
+        for a in sorted(moved):
+            places.setdefault((a.date, a.shift, a.skill), ([], []))[side].append(a.employee_id)
+    order = sorted(places, key=lambda p: (p[0], SHIFTS.index(p[1]), p[2]))
+    return [(p, *places[p]) for p in order]
+
+
+def changes_table(plant: Plant, moved: Iterable[tuple[tuple[str, str, str], list[str], list[str]]],
+                  ) -> str:
+    rows = []
+    for (day, shift, skill), old, new in moved:
+        sides = [
+            "".join(f'<span class="chip {skill} morning {state}">{_person(plant, i)}</span>'
+                    for i in people) or "<b class=off>–</b>"
+            for people, state in ((old, "gone"), (new, "new"))]
+        rows.append(f'<tr><th class="name">{day_name(day)}</th>'
+                    f"<td>{SHIFT_ICONS[shift]} {SHIFT_NAMES[shift]}</td>"
+                    f"<td>{SKILL_NAMES[skill]}</td><td>{sides[0]}</td><td>{sides[1]}</td></tr>")
+    return _table("changes", ["תאריך", "משמרת", "תפקיד", "לפני", "אחרי"], rows)
+
+
+def coverage(plant: Plant, week_start: str, schedule: Iterable[Assignment],
+             ) -> tuple[int, int, int, int]:
+    """Return fully staffed shifts, all shifts, filled places and all places in a week."""
+    days = set(week_days(week_start))
+    need = {place: n for place, n in plant.required.items() if place[0] in days}
+    have = Counter((a.date, a.shift, a.skill) for a in schedule)
+    shifts = {place[:2] for place in need}
+    short = {place[:2] for place, n in need.items() if have[place] < n}
+    filled = sum(min(have[place], n) for place, n in need.items())
+    return len(shifts) - len(short), len(shifts), filled, sum(need.values())

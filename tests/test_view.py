@@ -31,3 +31,44 @@ def test_every_rule_has_a_hebrew_name() -> None:
     violation = {"employee_id": "E06", "date": WEEK, "shift": "night"}
     for rule in view.RULE_NAMES.keys() - {"wrong_staffing"}:
         assert "דנה פרץ" in view.violation_text(load_plant(), {**violation, "rule": rule})
+
+
+def test_week_table_groups_people_and_marks_a_second_role() -> None:
+    schedule = [Assignment("E14", WEEK, "evening", "quality_inspector"),
+                Assignment("E06", WEEK, "night", "machine_operator")]
+    html = view.week_table(load_plant(), WEEK, schedule)
+    assert html.count('class="group"') == 3
+    assert html.count('class="name"') == 20
+    assert html.count("<small>מבקר איכות</small>") == 1  # only for the employee outside the group
+    assert html.count("לילה") == 1
+
+
+def test_week_table_filters_by_role_and_name() -> None:
+    plant = load_plant()
+    html = view.week_table(plant, WEEK, [], skill="quality_inspector")
+    assert html.count('class="name"') == 7  # five inspectors and two with a second skill
+    html = view.week_table(plant, WEEK, [], search=" יוסי ")
+    assert html.count('class="name"') == 2
+    assert "לא נמצאו" in view.week_table(plant, WEEK, [], search="אין כזה")
+
+
+def test_changes_pair_who_left_with_who_came() -> None:
+    kept = Assignment("E01", WEEK, "night", "shift_manager")
+    old = Assignment("E07", WEEK, "evening", "machine_operator")
+    new = Assignment("E08", WEEK, "evening", "machine_operator")
+    moved = view.changes([kept, new], [kept, old])
+    assert moved == [((WEEK, "evening", "machine_operator"), ["E07"], ["E08"])]
+    assert view.changes([kept, new], None) == []
+
+
+def test_day_table_and_coverage_show_missing_people() -> None:
+    plant = load_plant()
+    team = [Assignment("E01", WEEK, "morning", "shift_manager"),
+            Assignment("E06", WEEK, "morning", "machine_operator"),
+            Assignment("E07", WEEK, "morning", "machine_operator"),
+            Assignment("E16", WEEK, "morning", "quality_inspector")]
+    assert view.coverage(plant, WEEK, team) == (1, 21, 4, 84)
+    assert view.coverage(plant, WEEK, team[1:]) == (0, 21, 3, 84)
+    html = view.day_table(plant, WEEK, team[1:])
+    assert "✖ 3/4" in html
+    assert html.count("✖ 0/4") == 2

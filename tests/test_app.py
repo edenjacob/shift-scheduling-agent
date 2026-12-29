@@ -65,6 +65,7 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert app.session_state["toolbox"].current[WEEK] == "S2"
     assert "שירה מחליפה את דנה" in [m.value for m in app.markdown]
     assert "3 צעדים" in app.expander[0].label
+    assert app.session_state["view"] == "changes"
     assert saved == []
     press(app, "אשר סידור")
     assert saved == ["S2"]
@@ -117,3 +118,18 @@ def test_missing_settings_are_explained(monkeypatch: pytest.MonkeyPatch, saved: 
     app = AppTest.from_file(str(APP), default_timeout=30).run()
     assert not app.exception
     assert "לא מוגדרת" in app.error[0].value
+
+
+def test_every_view_opens_and_survives_a_closed_chat(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, say("שלום"))
+    for name in ("day", "changes", "full", "week"):
+        app.session_state["view"] = name
+        app.run()
+        assert not app.exception
+        assert app.session_state["view"] == name
+    app.toggle(key="chat_open").set_value(False).run()
+    assert not app.exception
+    assert len(app.chat_input) == 0
+    assert "אשר סידור" in labels(app)
