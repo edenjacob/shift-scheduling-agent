@@ -193,3 +193,33 @@ def test_changes_are_measured_from_the_approved_schedule(box: Toolbox, tmp_path:
     # The replacement the manager picked for Dana stays
     came = {a for a in box.schedules[chosen][1] if a.date == TUESDAY and a.shift == "evening"}
     assert came <= set(box.schedules[second][1])
+
+
+# Reading the current schedule does not build a new one
+
+def test_current_schedule_can_be_read(box: Toolbox) -> None:
+    assert box.get_availability(WEEK_1)["schedule"] == "not built yet"
+    built = box.solve_schedule(WEEK_1)
+    seen = box.get_availability(WEEK_1)
+    assert seen["schedule"] == built["schedule"]
+    assert seen["schedule_status"] == "proposed, not approved by the user yet"
+    assert list(box.schedules) == ["S1"]
+
+    a = box.schedules["S1"][1][0]
+    row = box.get_availability(WEEK_1, a.employee_id)["employees"][0]
+    assert row["works"][a.date] == a.shift
+    assert len(row["works"]) == sum(x.employee_id == a.employee_id for x in box.schedules["S1"][1])
+
+
+def test_the_same_schedule_stays_approved(box: Toolbox, tmp_path: Path) -> None:
+    box.solve_schedule(WEEK_1)
+    box.save_schedule("S1", tmp_path)
+    assert box.get_availability(WEEK_1)["schedule_status"] == "approved by the user"
+    again = box.solve_schedule(WEEK_1)["schedule_id"]
+    assert box.approved[WEEK_1] == box.current[WEEK_1] == again
+
+    worker = box.schedules[again][1][0]
+    box.update_availability(worker.employee_id, worker.date, "all", False)
+    box.approve(next(iter(box.pending)))
+    changed = box.solve_schedule(WEEK_1)["schedule_id"]
+    assert box.approved[WEEK_1] == again != changed  # a real change waits for approval

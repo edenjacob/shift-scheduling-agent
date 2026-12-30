@@ -50,6 +50,14 @@ for that week and suggest asking the people in "could_be_asked_to_come". The oth
 role are already needed. Do not present a partial schedule.
 - If several employees match a name, ask which one and mention their roles.
 - If the week is not clear, ask. If the data does not contain the answer, say so.
+- To answer who works when, call get_availability: it also returns the current schedule. Never \
+build a schedule only to answer a question.
+
+Every schedule follows these rules: an employee works only when available, at most one shift a day, \
+up to the weekly limit, and never a morning shift right after a night shift. A shift \
+manager may work as a machine operator only when there is no other way, and an operator never \
+replaces a shift manager. You cannot place a specific employee in a specific shift. If a request breaks one of the rules, say which one, and do \
+not change anything.
 
 Shifts: morning 06:00-14:00, evening 14:00-22:00, night 22:00-06:00.
 Roles: shift_manager = מנהל משמרת, machine_operator = מפעיל מכונות, \
