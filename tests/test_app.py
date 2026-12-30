@@ -7,6 +7,7 @@ from conftest import FakeModel, say, use
 from streamlit.testing.v1 import AppTest
 
 import agent.loop
+import agent.shortage
 import agent.solver
 import agent.tools
 from agent.tools import Toolbox
@@ -229,6 +230,7 @@ def test_second_week_is_checked_at_once_and_the_shortage_can_be_solved(
     assert "אשר סידור" not in labels(app)
 
     press(app, "טיפול במשמרת ערב")
+    assert [c.value for c in app.caption].count("✔ פותר את החוסר") == 3
     app.button(key="ask_E01").click().run()
     box = app.session_state["toolbox"]
     assert ("E01", "2027-01-15", "evening") not in box.plant.available
@@ -243,6 +245,22 @@ def test_second_week_is_checked_at_once_and_the_shortage_can_be_solved(
     assert "הסכמה להגיע" in html(app) and not app.error
     assert "מחכה לאישור" in app.session_state["history"][-1]["text"]
     assert saved == []  # the schedule itself still waits for approval
+
+
+def test_a_candidate_who_does_not_solve_the_shortage_is_marked_and_not_hidden(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, say("שלום"))
+    for solvers, warned in ({"E02"}, False), (set(), True):
+        monkeypatch.setattr(agent.shortage, "can_solve",
+                            lambda plant, week, existing, place, i, ok=solvers: i in ok)
+        press(app, "שיחה חדשה")
+        app.session_state["week"] = "2027-01-10"
+        app.run()
+        press(app, "טיפול במשמרת ערב")
+        marks = [c.value for c in app.caption if c.value[0] in "✔✖"]
+        assert len(marks) == 3 and marks.count("✔ פותר את החוסר") == len(solvers)
+        assert app.button(key="ask_E01") and bool(app.warning) == warned
 
 
 def test_shortage_cannot_be_changed_while_the_agent_waits(

@@ -63,6 +63,7 @@ def start_conversation() -> None:
     state.missing = set()  # weeks that cannot be covered
     state.places = {}  # week -> where the shortage can be handled
     state.checked = {}  # week -> the data its last check was based on
+    state.solvers = {}  # place -> who can solve the shortage there, checked when it is chosen
     state.place = None  # the place the manager chose to handle
     state.asked = None  # the employee who agreed to come
     state.agreed = set()  # (employee, date, shift) that were added this way
@@ -183,6 +184,7 @@ def check_week(week: str) -> None:
     if state.checked.get(week) == data:
         return
     state.checked[week] = data
+    state.solvers.clear()
     added, state.added = state.added, None
     try:
         with st.spinner("בודק את השבוע…"):
@@ -205,6 +207,22 @@ def check_week(week: str) -> None:
 
 def choose_place(place: shortage.Place) -> None:
     state.place, state.asked = place, None
+
+
+def find_solvers(place: shortage.Place) -> set[str] | None:
+    """Return the employees who can solve the shortage alone, or None if the check failed."""
+    if place not in state.solvers:
+        box = state.toolbox
+        existing = [a for w, i in box.current.items() if w != state.week
+                    for a in box.schedules[i][1]]
+        try:
+            with st.spinner("בודק מי יכול לפתור את החוסר…"):
+                state.solvers[place] = {i for i in place.could_come if shortage.can_solve(
+                    box.plant, state.week, existing, place, i)}
+        except RuntimeError:
+            log.exception("The candidates were not checked")
+            state.solvers[place] = None
+    return state.solvers[place]
 
 
 def choose_person(employee_id: str | None) -> None:
@@ -257,11 +275,22 @@ def show_shortage(locked: bool) -> None:
                        disabled=locked, width="stretch")
             no.button("ביטול", on_click=choose_person, args=(None,), width="stretch")
         else:
+            solvers = find_solvers(place)
             st.markdown(f"**מי הסכים או הסכימה לעבוד ב{when}?**")
-            with st.container(horizontal=True):
-                for employee_id in place.could_come:
-                    st.button(view.short_name(plant, employee_id), key=f"ask_{employee_id}",
-                              on_click=choose_person, args=(employee_id,), disabled=locked)
+            if solvers is None:
+                st.info("לא הצלחתי לבדוק מי פותר את החוסר. אחרי אישור הסידור ייבדק מחדש.")
+            elif not solvers:
+                st.warning("אף אחד מהעובדים האלה לא פותר את החוסר לבדו. "
+                           "ייתכן שצריך יותר מעובד אחד, או שינוי נוסף.")
+            for start in range(0, len(place.could_come), 3):
+                for column, employee_id in zip(st.columns(3), place.could_come[start:start + 3],
+                                               strict=False):
+                    column.button(view.short_name(plant, employee_id), key=f"ask_{employee_id}",
+                                  on_click=choose_person, args=(employee_id,), disabled=locked,
+                                  width="stretch")
+                    if solvers is not None:
+                        column.caption("✔ פותר את החוסר" if employee_id in solvers
+                                       else "✖ לא מספיק לבד")
 
 
 def approve_schedule(schedule_id: str) -> None:

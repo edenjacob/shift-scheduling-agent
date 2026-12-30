@@ -45,6 +45,15 @@ def find_places(plant: Plant, week_start: str, existing: Iterable[Assignment]) -
     ]
 
 
+def can_solve(plant: Plant, week_start: str, existing: Iterable[Assignment], place: Place,
+              employee_id: str) -> bool:
+    """Check that the week is fully covered if this employee comes. Changes nothing."""
+    if place.total - place.filled > 1:
+        return False  # one more person can fill only one missing place
+    available = {*plant.available, (employee_id, place.date, place.shift)}
+    return solve(replace(plant, available=available), week_start, existing).feasible
+
+
 def _covers_without(plant: Plant, week_start: str, existing: list[Assignment],
                     place: tuple[str, str, str]) -> bool:
     """Check that one person less in this place is enough to cover the rest of the week."""

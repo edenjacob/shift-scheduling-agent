@@ -259,7 +259,7 @@ def place_html(plant: Plant, place: Place) -> str:
     return (f'<div class="option"><h4><b class="icon {place.shift}"></b>{SHIFT_NAMES[place.shift]}'
             f'</h4><p>{day_name(place.date)}, <bdi dir="ltr">{SHIFT_HOURS[place.shift]}</bdi></p>'
             f"{numbers}"
-            f"<p><b>אפשר לפנות אל:</b><br>{people or 'אין עובדים מתאימים'}</p></div>")
+            f"<p><b>מועמדים לבדיקה:</b><br>{people or 'אין עובדים מתאימים'}</p></div>")
 
 
 def shortage_texts(places: Iterable[Place]) -> list[str]:

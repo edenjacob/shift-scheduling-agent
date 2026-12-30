@@ -33,7 +33,8 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
    rebuild that gives the same approved schedule keeps it approved.
 9. "Only update the availability" does not build a schedule. Any other change does.
 10. A week without a schedule is built when the manager opens it, without the model. If it cannot be
-    covered, the screen shows where the shortage can be handled and who could be asked. The
+    covered, the screen shows where the shortage can be handled and who could be asked. When
+    a shift is chosen, each candidate is checked with the solver and marked, never hidden. The
     manager approves who agreed to come, and only then the week is built.
 11. The same schedule has three tables: by shift, by employee (coloured by shift) and by role
     (coloured by the role in each shift). A partial schedule is never shown.
