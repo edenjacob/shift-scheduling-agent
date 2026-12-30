@@ -14,6 +14,7 @@ from agent.loop import Agent, Turn, make_client
 from agent.plant import Assignment, load_plant
 from agent.solver import solve
 from agent.tools import Toolbox
+from agent.words import missing_text
 
 ROOT = Path(__file__).parent
 FIRST_WEEK = "2027-01-03"
@@ -326,7 +327,7 @@ def show_schedule(busy: bool) -> None:
     box = state.toolbox
     if state.week in state.missing:
         st.error("אי אפשר לאייש את כל המשמרות בשבוע הזה:\n" + "".join(
-            f"\n- {view.missing_text(gap)}" for gap in state.missing[state.week]))
+            f"\n- {missing_text(gap)}" for gap in state.missing[state.week]))
     schedule_id = box.current.get(state.week)
     if schedule_id is None:
         if state.week not in state.missing:
