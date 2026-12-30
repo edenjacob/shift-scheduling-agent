@@ -11,11 +11,10 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 - `agent/`: configuration, tools, the agent loop, `view.py` (Hebrew text and the tables) and
   `shortage.py` (where a shortage can be handled, for the screen only)
 - `data/`: `generate.py` (fixed seed) and the CSV files
-- `evaluation/`: questions, success rule and results of every run
+- `evaluation/`: questions, success rule, `run.py` (runs both models), `report.py` (blind review and
+  summary) and `results/` (every answer, created by the run)
 - `tests/`: automated tests
 - `app.py`: Streamlit interface, with its design in `style.css`
-
-`evaluation/` does not exist yet. Create it when it is needed.
 
 ## How it works
 1. The manager writes in Hebrew, and the model picks a tool (`agent/loop.py`).
@@ -46,6 +45,8 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 - Create the data again: `python data/generate.py`
 - Run the app: `streamlit run app.py`
 - Test: `pytest`
+- Evaluate: `python -m evaluation.run --check`, then `python -m evaluation.run`
+- Review and summary: `python -m evaluation.report review`, then `python -m evaluation.report summary`
 
 ## Scheduling rules
 1. Every shift has exactly 1 shift manager, 2 machine operators and 1 quality inspector.
@@ -97,6 +98,10 @@ history is shown to the manager and never affects the order.
 - Decide success in code, from the tool log and the data, not from what the model says it did.
 - Compare models with the same questions, prompt and tools. Only the model changes.
 - Save every run, including failures, with the model name and the date.
+- A provider failure or a slow computer is logged and runs again. It is never an answer of the model.
+- A run that stopped continues from the saved answers. It refuses to continue if the agent, the data,
+  the questions or the scoring changed.
+- Nobody sees scores or model names before the manual review is finished.
 - The free API quota is small. Ask before running the full set.
 
 ## Lessons learned

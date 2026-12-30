@@ -51,6 +51,24 @@ python data/generate.py
 | `availability.csv` | זמינות לכל עובד, יום ומשמרת, לשבועיים |
 | `requirements.csv` | כמה עובדים צריך מכל תפקיד בכל משמרת |
 
+## השוואה בין מודלים
+
+34 שאלות קבועות רצות על שני המודלים שב-`LLM_MODELS`. הניקוד נעשה בקוד, ואחריו בדיקה ידנית עיוורת לפי `evaluation/review_protocol.md`.
+
+```powershell
+python -m evaluation.run --check
+python -m evaluation.run
+python -m evaluation.report review
+python -m evaluation.report summary
+```
+
+1. הפקודה הראשונה בודקת את המפתח ואת שמות המודלים.
+2. השנייה מריצה את הניסוי. אפשר לעצור ב-Ctrl+C ולהריץ שוב: היא ממשיכה מאיפה שעצרה.
+3. השלישית יוצרת את `review.html`. ממלאים אותו בדפדפן, ושומרים את `reviews.json` באותה תיקייה.
+4. הרביעית כותבת את `summary.md`: שיעורי הצלחה, רווחי וילסון ובחירת המודל.
+
+כל הקבצים נשמרים ב-`evaluation/results/official`. עד סוף הבדיקה הידנית לא פותחים שם קבצים אחרים, כי יש בהם שמות מודלים וציונים.
+
 ## בדיקות
 
 ```powershell
