@@ -213,7 +213,8 @@ def _date_assessment(case: dict[str, Any], text: str,
 
     matches = list(re.finditer(DATE_PATTERN, text))
     weekday = "|".join(WEEKDAYS)
-    for m in matches:
+    paired: dict[int, int] = {}  # where a weekday starts -> the date it is written next to
+    for i, m in enumerate(matches):
         stated = mentioned_dates(m.group())
         if "invalid-date" in stated:
             return rejected("Answer includes an invalid calendar date")
@@ -223,14 +224,19 @@ def _date_assessment(case: dict[str, Any], text: str,
                               text[:m.start()])
         following = re.match(rf"(?:\s*[(,]\s*|\s+)(?:יום\s+)?({weekday})(?![א-ת])",
                              text[m.end():])
-        for nearby in (preceding, following):
-            if nearby and nearby.group(1) != WEEKDAYS[date.fromisoformat(actual).weekday()]:
+        for nearby, offset in ((preceding, 0), (following, m.end())):
+            if not nearby:
+                continue
+            if nearby.group(1) != WEEKDAYS[date.fromisoformat(actual).weekday()]:
                 return rejected("Weekday contradicts its stated calendar date")
+            paired[offset + nearby.start(1)] = i
 
     # Strip only clearly labeled, exact week bounds (or week-start labels).
     # Never accept an arbitrary date solely because it falls inside the week.
     covered: set[int] = set()
-    context = re.compile(r"(?<![א-ת])(?:[בלמ]?)שבוע(?:\s+(?:הראשון|השני|של|המתחיל))?\s*(?:של|בין|מ|ב-?|:)?\s*$")
+    context = re.compile(r"(?<![א-ת])(?:[בלמ]?)שבוע(?:\s+(?:הראשון|השני|של|המתחיל|שמתחיל))?\s*"
+                         r"(?:של|בין|מ|ב-?|:)?\s*(?:תאריך\s+)?"
+                         rf"(?:יום\s+(?:{weekday})\s*[,(]?\s*(?:[הב]-?\s*)?)?$")
     for i, m in enumerate(matches):
         if not week:
             break
@@ -256,7 +262,9 @@ def _date_assessment(case: dict[str, Any], text: str,
     if days and extra - week:
         return rejected("Answer gives an incorrect or unrelated explicit date")
     weekdays = {WEEKDAYS[date.fromisoformat(d).weekday()] for d in days}
-    given = {d for d in WEEKDAYS if has(text, rf"(?<![א-ת])(?:יום\s+|ביום\s+){d}(?![א-ת])")}
+    # A weekday written next to the date of a week label describes the week, not the event.
+    given = {m.group(1) for m in re.finditer(rf"(?<![א-ת])ב?יום\s+({weekday})(?![א-ת])", text)
+             if paired.get(m.start(1)) not in covered}
     if weekdays and given - weekdays:
         # An explicit incorrect day for a requested individual event is a
         # contradiction; a contextual weekday in a valid weekly label is not.

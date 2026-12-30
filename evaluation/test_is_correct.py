@@ -563,6 +563,40 @@ def test_eden_review_correct_week_context(qid: str, answer: str, tmp_path: Path)
     assert result.automatic_status == "pass", result
 
 
+@pytest.mark.parametrize("qid,answer", [
+    ("Q08", "הסידור לשבוע שמתחיל ביום ראשון 3.1.2027 עודכן ותקין."),
+    ("Q12", "הסידור לשבוע שמתחיל ביום ראשון 3.1.2027 עודכן ותקין."),
+    ("Q13", "אין פתרון לשבוע שמתחיל ביום ראשון 10.1.2027: חסר מנהל משמרת ב-15.1."),
+    ("Q23", "הסידור לשבוע שמתחיל ביום ראשון 10.1.2027 עודכן ותקין."),
+    ("Q08", "הסידור מוכן ותקין לשבוע שמתחיל ב-3.1.2027 (יום ראשון)."),
+    ("Q08", "הסידור לשבוע המתחיל בתאריך 3.1.2027 עודכן ותקין."),
+])
+def test_week_start_with_its_weekday_is_context(qid: str, answer: str, tmp_path: Path) -> None:
+    case = by_id(qid)
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    result = evaluate(case, turn, before, box, events)
+    assert result.automatic_status == "pass", result
+
+
+@pytest.mark.parametrize("answer,expected", [
+    # The weekday fits its date, but the date is not the one that was asked about
+    ("הסידור עודכן ותקין. דנה לא זמינה ביום ראשון 3.1.2027.", "fail"),
+    ("הסידור לשבוע שמתחיל ביום שני 4.1.2027 עודכן ותקין.", "fail"),
+    # The label of the week does not hide a weekday that was said about the event
+    ("הסידור לשבוע שמתחיל ביום ראשון 3.1.2027 עודכן ותקין. דנה לא זמינה ביום ראשון.", "review"),
+    ("הסידור לשבוע שמתחיל ביום שני 3.1.2027 עודכן ותקין.", "fail"),
+    ("הסידור לשבוע שמתחיל ביום ראשון 10.1.2027 עודכן ותקין.", "fail"),
+    ("הסידור עודכן ותקין. דנה לא זמינה ביום רביעי.", "fail"),
+])
+def test_week_start_label_does_not_hide_mistakes(answer: str, expected: str, tmp_path: Path) -> None:
+    case = by_id("Q08")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    result = evaluate(case, turn, before, box, events)
+    assert result.automatic_status == expected, result
+
+
 @pytest.mark.parametrize("answer,expected", [
     ("דנה זמינה ב-5.1 (שלישי) בערב.", "pass"),
     ("דנה זמינה ב-5.1 (רביעי) בערב.", "fail"),
