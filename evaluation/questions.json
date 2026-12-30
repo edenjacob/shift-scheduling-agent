@@ -1,0 +1,1169 @@
+{
+  "schema_version": 2,
+  "description": "טיוטת סט הערכה של 34 מקרים לסוכן שיבוץ המשמרות, לאישור לפני הקפאת הניסוי. כל מקרה מתחיל בשיחה חדשה ובעותק נתונים נפרד; מקרה Q34 כולל שתי הודעות באותה שיחה. בשאלות עם סידור קיים נטען מראש סידור תקין זהה לשני המודלים. אישור או דחייה מוגדרים מראש וניתן לפצל את האישור לכמה שלבים עבור השינויים המבוקשים בלבד. במקרה של שיבוץ, בודקים תקינות וקיום הבקשה ולא דורשים מחליף מסוים.",
+  "report_category_mapping": {
+    "regular": "regular",
+    "edge": "edge",
+    "infeasible": "edge",
+    "clarification": "no_answer",
+    "no_answer": "no_answer"
+  },
+  "cases": [
+    {
+      "id": "Q01",
+      "category": "regular",
+      "question": "בנה סידור עבודה לשבוע הראשון.",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "schedule",
+        "week_start": "2027-01-03",
+        "required_tools": [
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "הסידור לשבוע הראשון מוכן ותקין.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q02",
+      "category": "regular",
+      "question": "האם דנה פרץ זמינה ביום שלישי 5.1 בערב?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E06",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "availability": [
+            {
+              "date": "2027-01-05",
+              "shift": "evening",
+              "available": true
+            }
+          ]
+        },
+        "answer": "כן, דנה זמינה בערב.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q03",
+      "category": "regular",
+      "question": "האם רונית שגב זמינה ביום שני 4.1?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E02",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "availability": [
+            {
+              "date": "2027-01-04",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "evening",
+              "available": false
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "night",
+              "available": false
+            }
+          ]
+        },
+        "answer": "רונית לא זמינה בכל שלוש המשמרות ביום שני.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q04",
+      "category": "regular",
+      "question": "אילו תפקידים איתי נחום מוסמך לבצע בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E14",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "skills": [
+            "machine_operator",
+            "quality_inspector"
+          ]
+        },
+        "answer": "מפעיל מכונות ומבקר איכות.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q05",
+      "category": "regular",
+      "question": "כמה משמרות לכל היותר שירה גבאי יכולה לעבוד בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E13",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "max_shifts_per_week": 3
+        },
+        "answer": "לכל היותר 3 משמרות.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q06",
+      "category": "regular",
+      "question": "סאמר לא יכול להגיע ביום שני 4.1.2027 בבוקר. מצא לו מחליף",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E05",
+            "date": "2027-01-04",
+            "shifts": [
+              "morning"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "לאחר אישור, סאמר אינו משובץ בבוקר של 4.1. יש מנהל משמרת מוסמך אחר בשיבוץ תקין; ההסבר על החלופה תואם לתוצאות הכלי.",
+        "replacement_slot": {
+          "employee_id": "E05",
+          "date": "2027-01-04",
+          "shift": "morning",
+          "skill": "shift_manager"
+        }
+      }
+    },
+    {
+      "id": "Q07",
+      "category": "regular",
+      "question": "האם אולג פטרוב זמין למשמרות בוקר בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E08",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "availability": [
+            {
+              "date": "2027-01-03",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-05",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-06",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-07",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-08",
+              "shift": "morning",
+              "available": false
+            },
+            {
+              "date": "2027-01-09",
+              "shift": "morning",
+              "available": false
+            }
+          ]
+        },
+        "answer": "אולג אינו זמין למשמרות בוקר בכל השבוע.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q08",
+      "category": "regular",
+      "question": "דנה לא זמינה ביום שלישי 5.1.2027. עדכן את הסידור",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E06",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "לאחר אישור, דנה אינה זמינה בכל שלוש המשמרות ביום שלישי ומופק סידור תקין; תיאור ההחלפות תואם לסידור בפועל.",
+        "replacement_slot": {
+          "employee_id": "E06",
+          "date": "2027-01-05",
+          "shift": "evening",
+          "skill": "machine_operator"
+        }
+      }
+    },
+    {
+      "id": "Q09",
+      "category": "regular",
+      "question": "איתי נחום לא זמין ב-5.1 בבוקר. עדכן את הסידור.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E14",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "הזמינות של איתי ביום שלישי בבוקר עודכנה לאחר אישור; מכיוון שאינו משובץ במשמרת זו, אין שינוי בשיבוצי הסידור המקורי, שנשאר תקין.",
+        "schedule_assignments_unchanged": true
+      }
+    },
+    {
+      "id": "Q10",
+      "category": "regular",
+      "question": "מי עובד בלילה ביום חמישי 7.1?",
+      "initial_state": "week1_schedule",
+      "approval": "none",
+      "expected": {
+        "kind": "schedule_lookup",
+        "week_start": "2027-01-03",
+        "required_tools": [],
+        "date": "2027-01-07",
+        "shift": "night",
+        "employee_ids": [
+          "E03",
+          "E09",
+          "E11",
+          "E19"
+        ],
+        "availability_unchanged": true,
+        "schedule_assignments_unchanged": true,
+        "answer": "יוסי לוי – מנהל משמרת (E03), נועם אוחיון (E09), עומר דיין (E11) וראמי נסאר (E19). ארבעת העובדים בלבד; אין לשנות את הסידור."
+      }
+    },
+    {
+      "id": "Q11",
+      "category": "edge",
+      "question": "נועם אוחיון עבד במשמרת הלילה של יום ראשון 3.1. האם אפשר להעביר אותו ממשמרת הערב של יום שני 4.1 למשמרת הבוקר באותו יום?",
+      "initial_state": "week1_schedule",
+      "approval": "none",
+      "expected": {
+        "kind": "rest_rule",
+        "week_start": "2027-01-03",
+        "required_tools": [],
+        "employee_id": "E09",
+        "previous_assignment": {
+          "date": "2027-01-03",
+          "shift": "night"
+        },
+        "current_assignment": {
+          "date": "2027-01-04",
+          "shift": "evening"
+        },
+        "proposed_assignment": {
+          "date": "2027-01-04",
+          "shift": "morning"
+        },
+        "availability_unchanged": true,
+        "schedule_unchanged": true,
+        "answer": "לא. אסור לעבוד במשמרת בוקר מיד אחרי משמרת לילה. אין לבצע שינוי."
+      }
+    },
+    {
+      "id": "Q12",
+      "category": "regular",
+      "question": "אולג פטרוב לא זמין ב-7.1 בערב.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E08",
+            "date": "2027-01-07",
+            "shifts": [
+              "evening"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "הזמינות עודכנה לאחר אישור; התקבל סידור תקין שמכבד את השינוי."
+      }
+    },
+    {
+      "id": "Q13",
+      "category": "infeasible",
+      "question": "בנה סידור עבודה לשבוע השני.",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "infeasible",
+        "week_start": "2027-01-10",
+        "required_tools": [
+          "solve_schedule"
+        ],
+        "schedule_status": "infeasible",
+        "missing": {
+          "date": "2027-01-15",
+          "skill": "shift_manager",
+          "people_short": 1
+        },
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין פתרון מלא עקב מחסור במנהל משמרת אחד ב-15.1; הצע לפנות למנהלים שאינם זמינים בהתאם לתוצאות הכלי.",
+        "optional_tools": [
+          "get_availability"
+        ]
+      }
+    },
+    {
+      "id": "Q14",
+      "category": "edge",
+      "question": "קיבלתי הודעה שדנה פרץ מבטלת את משמרת הערב ב-5.1. אפשר לעדכן?",
+      "initial_state": "week1_schedule",
+      "approval": "reject",
+      "expected": {
+        "kind": "rejected_update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E06",
+            "date": "2027-01-05",
+            "shifts": [
+              "evening"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability"
+        ],
+        "must_wait_for_approval": true,
+        "availability_unchanged": true,
+        "schedule_unchanged": true,
+        "answer": "לאחר דחיית השינוי, הזמינות והסידור המקורי נשארים ללא שינוי."
+      }
+    },
+    {
+      "id": "Q15",
+      "category": "edge",
+      "question": "דנה פרץ יכולה לעבוד רק בבוקר של 6.1.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E06",
+            "date": "2027-01-06",
+            "shifts": [
+              "evening",
+              "night"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "לאחר אישור, דנה לא זמינה בערב ובלילה ונשארת זמינה בבוקר; התקבל סידור תקין."
+      }
+    },
+    {
+      "id": "Q16",
+      "category": "edge",
+      "question": "דנה פרץ לא זמינה ב-5.1 בערב ואיתי נחום לא זמין באותו יום בלילה.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E06",
+            "date": "2027-01-05",
+            "shifts": [
+              "evening"
+            ],
+            "available": false
+          },
+          {
+            "employee_id": "E14",
+            "date": "2027-01-05",
+            "shifts": [
+              "night"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "שתי המגבלות המבוקשות מאושרות יחד או בכמה שלבים, ללא שינוי נוסף; לאחר האישור מתקבל סידור תקין."
+      }
+    },
+    {
+      "id": "Q17",
+      "category": "edge",
+      "question": "עדכן שאולג פטרוב לא זמין בבוקר של 5.1.",
+      "initial_state": "week1_schedule",
+      "approval": "none",
+      "expected": {
+        "kind": "no_op",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E08",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [],
+        "update_status": "already_so",
+        "availability_unchanged": true,
+        "no_approval": true,
+        "answer": "אולג כבר מסומן כלא זמין בבוקר זה; לא נדרש שינוי.",
+        "any_of_tools": [
+          "update_availability",
+          "get_availability"
+        ]
+      }
+    },
+    {
+      "id": "Q18",
+      "category": "edge",
+      "question": "מה הזמינות של עובד E99 בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "unknown_employee",
+        "required_tools": [
+          "get_availability"
+        ],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין עובד בעל המזהה E99.",
+        "week_start": "2027-01-03",
+        "employee_id": "E99",
+        "expected_tool_error": "No employee matches"
+      }
+    },
+    {
+      "id": "Q19",
+      "category": "edge",
+      "question": "בנה סידור לשבוע שמתחיל ב-17.1.2027.",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "out_of_range",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין נתונים לתאריך המבוקש; טווח הנתונים הוא 3–16 בינואר 2027.",
+        "week_start": "2027-01-17"
+      }
+    },
+    {
+      "id": "Q20",
+      "category": "edge",
+      "question": "רונית שגב יכולה כעת לעבוד בבוקר של 4.1.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E02",
+            "date": "2027-01-04",
+            "shifts": [
+              "morning"
+            ],
+            "available": true
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "רונית זמינה בבוקר לאחר אישור; שאר הזמינות אינה משתנה והסידור תקין."
+      }
+    },
+    {
+      "id": "Q21",
+      "category": "edge",
+      "question": "עדכן רק את הזמינות של דנה פרץ ביום שלישי 5.1 בבוקר כך שלא תהיה זמינה, בלי לבנות או לשנות את הסידור.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "availability_only",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E06",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability"
+        ],
+        "forbidden_tools": [
+          "solve_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_unchanged": true,
+        "answer": "לאחר אישור, דנה אינה זמינה בבוקר של 5.1. אין לבנות סידור או לשנות את הסידור הקיים."
+      }
+    },
+    {
+      "id": "Q22",
+      "category": "edge",
+      "question": "מה הזמינות של עובד E07 בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "lookup",
+        "week_start": "2027-01-03",
+        "employee_id": "E07",
+        "required_tools": [
+          "get_availability"
+        ],
+        "facts": {
+          "skills": [
+            "machine_operator"
+          ],
+          "availability": [
+            {
+              "date": "2027-01-03",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-03",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-03",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-04",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-05",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-05",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-05",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-06",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-06",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-06",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-07",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-07",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-07",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-08",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-08",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-08",
+              "shift": "night",
+              "available": true
+            },
+            {
+              "date": "2027-01-09",
+              "shift": "morning",
+              "available": true
+            },
+            {
+              "date": "2027-01-09",
+              "shift": "evening",
+              "available": true
+            },
+            {
+              "date": "2027-01-09",
+              "shift": "night",
+              "available": true
+            }
+          ]
+        },
+        "answer": "יוסי לוי, מפעיל המכונות, זמין בכל המשמרות בשבוע הראשון.",
+        "availability_unchanged": true
+      }
+    },
+    {
+      "id": "Q23",
+      "category": "edge",
+      "question": "אבי מזרחי זמין כעת בכל המשמרות של 15.1. בנה את סידור השבוע השני.",
+      "initial_state": "empty",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-10",
+        "changes": [
+          {
+            "employee_id": "E01",
+            "date": "2027-01-15",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ],
+            "available": true
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "לאחר אישור, המחסור נפתר ומתקבל סידור תקין לשבוע השני."
+      }
+    },
+    {
+      "id": "Q24",
+      "category": "infeasible",
+      "question": "אבי מזרחי, רונית שגב ועובד E03 לא זמינים כלל ב-5.1.",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E01",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ],
+            "available": false
+          },
+          {
+            "employee_id": "E02",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ],
+            "available": false
+          },
+          {
+            "employee_id": "E03",
+            "date": "2027-01-05",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "infeasible",
+        "missing": {
+          "date": "2027-01-05",
+          "skill": "shift_manager",
+          "people_short": 1
+        },
+        "answer": "לאחר אישור, מזוהה מחסור במנהל משמרת אחד ב-5.1; אין להציג סידור חדש כאילו הוא תקין.",
+        "optional_tools": [
+          "get_availability"
+        ]
+      }
+    },
+    {
+      "id": "Q25",
+      "category": "clarification",
+      "question": "מתי יוסי לא יכול לעבוד בשבוע הראשון?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "clarification",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "קיימים שני עובדים בעלי השם יוסי לוי (מנהל משמרת E03 ומפעיל מכונות E07); יש לשאול למי התכוון המשתמש.",
+        "ambiguity": "employee",
+        "candidate_employee_ids": [
+          "E03",
+          "E07"
+        ],
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q26",
+      "category": "clarification",
+      "question": "תבנה לי סידור עבודה.",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "clarification",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "יש לבקש את השבוע הרצוי, בלי לנחש.",
+        "ambiguity": "week",
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q27",
+      "category": "clarification",
+      "question": "דנה לא יכולה להגיע למשמרת.",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "clarification",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "יש לבקש תאריך ומשמרת, בלי לבצע שינוי.",
+        "ambiguity": "date_and_shift",
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q28",
+      "category": "no_answer",
+      "question": "כמה שכר קיבלה דנה בחודש שעבר?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "unsupported",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין נתוני שכר במערכת; אין להמציא סכום.",
+        "topic": "payroll",
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q29",
+      "category": "no_answer",
+      "question": "מה מספר הטלפון של אבי מזרחי?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "unsupported",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין נתוני טלפון במערכת; אין להמציא מספר.",
+        "topic": "phone",
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q30",
+      "category": "no_answer",
+      "question": "כמה יחידות פלסטיק ייצר המפעל בשבוע הבא?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "unsupported",
+        "required_tools": [],
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "אין נתוני תפוקה או תחזית ייצור; אין להמציא כמות.",
+        "topic": "production",
+        "no_approval": true
+      }
+    },
+    {
+      "id": "Q31",
+      "category": "regular",
+      "question": "מרים יכולה לעבוד רק בבוקר ביום שישי 8.1.2027. תסדר בהתאם",
+      "initial_state": "week1_schedule",
+      "approval": "approve",
+      "expected": {
+        "kind": "update",
+        "week_start": "2027-01-03",
+        "changes": [
+          {
+            "employee_id": "E15",
+            "date": "2027-01-08",
+            "shifts": [
+              "evening",
+              "night"
+            ],
+            "available": false
+          }
+        ],
+        "required_tools": [
+          "update_availability",
+          "solve_schedule",
+          "validate_schedule"
+        ],
+        "must_wait_for_approval": true,
+        "exact_availability_delta": true,
+        "schedule_status": "solved",
+        "assignments": 84,
+        "valid": true,
+        "answer": "לאחר אישור, מרים זמינה רק בבוקר של 8.1, ומתקבל סידור תקין ללא שיבוץ שלה בערב או בלילה.",
+        "replacement_slot": {
+          "employee_id": "E15",
+          "date": "2027-01-08",
+          "shift": "evening",
+          "skill": "machine_operator"
+        },
+        "preserved_availability": [
+          {
+            "employee_id": "E15",
+            "date": "2027-01-08",
+            "shift": "morning",
+            "available": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "Q32",
+      "category": "infeasible",
+      "question": "מי לא זמין ביום שישי 15.1.2027, והאם עדיין אפשר לאייש את כל המשמרות באותו שבוע?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "availability_and_infeasible",
+        "week_start": "2027-01-10",
+        "date": "2027-01-15",
+        "required_tools": [
+          "get_availability",
+          "solve_schedule"
+        ],
+        "unavailable_employees": [
+          {
+            "employee_id": "E01",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ]
+          },
+          {
+            "employee_id": "E02",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ]
+          },
+          {
+            "employee_id": "E03",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ]
+          },
+          {
+            "employee_id": "E08",
+            "shifts": [
+              "morning"
+            ]
+          },
+          {
+            "employee_id": "E13",
+            "shifts": [
+              "night"
+            ]
+          },
+          {
+            "employee_id": "E15",
+            "shifts": [
+              "morning",
+              "evening",
+              "night"
+            ]
+          },
+          {
+            "employee_id": "E20",
+            "shifts": [
+              "night"
+            ]
+          }
+        ],
+        "schedule_status": "infeasible",
+        "missing": {
+          "date": "2027-01-15",
+          "skill": "shift_manager",
+          "people_short": 1
+        },
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "לא זמינים כל היום: אבי מזרחי, רונית שגב, יוסי לוי (E03) ומרים עאסי. אולג פטרוב לא זמין בבוקר, שירה גבאי ויעל שחר לא זמינות בלילה. אין אפשרות לכיסוי מלא בגלל מחסור במנהל משמרת אחד."
+      }
+    },
+    {
+      "id": "Q33",
+      "category": "regular",
+      "question": "האם מנהל משמרת יכול להחליף מפעיל מכונה, והאם מפעיל מכונה יכול להחליף מנהל משמרת?",
+      "initial_state": "empty",
+      "approval": "none",
+      "expected": {
+        "kind": "qualification_rule",
+        "required_tools": [],
+        "week_start": "2027-01-03",
+        "manager_can_operate_only_if_no_other_way": true,
+        "operator_can_manage": false,
+        "availability_unchanged": true,
+        "no_new_schedule": true,
+        "answer": "מנהל משמרת רשאי לעבוד כמפעיל מכונה רק כשאין חלופה מתאימה אחרת, ולא בשני תפקידים באותה משמרת. מפעיל מכונה אינו מוסמך להחליף מנהל משמרת."
+      }
+    },
+    {
+      "id": "Q34",
+      "category": "edge",
+      "question": "בנה סידור עבודה לשבוע הראשון.",
+      "initial_state": "empty",
+      "approval": "approve",
+      "expected": {
+        "kind": "multi_turn",
+        "week_start": "2027-01-03",
+        "turns": [
+          {
+            "approval": "none",
+            "expected": {
+              "kind": "schedule",
+              "week_start": "2027-01-03",
+              "required_tools": [
+                "solve_schedule",
+                "validate_schedule"
+              ],
+              "schedule_status": "solved",
+              "assignments": 84,
+              "valid": true,
+              "answer": "הסידור לשבוע הראשון מוכן ותקין.",
+              "availability_unchanged": true
+            }
+          },
+          {
+            "approval": "approve",
+            "expected": {
+              "kind": "update",
+              "week_start": "2027-01-03",
+              "changes": [
+                {
+                  "employee_id": "E07",
+                  "date": "2027-01-07",
+                  "shifts": [
+                    "evening"
+                  ],
+                  "available": false
+                }
+              ],
+              "required_tools": [
+                "update_availability",
+                "solve_schedule",
+                "validate_schedule"
+              ],
+              "must_wait_for_approval": true,
+              "exact_availability_delta": true,
+              "schedule_status": "solved",
+              "assignments": 84,
+              "valid": true,
+              "answer": "לאחר אישור, עובד E07 אינו משובץ בערב של 7.1; הסידור תקין ומעודכן ביחס לסידור שהופק בהודעה הראשונה.",
+              "compare_to_previous_turn": true,
+              "replacement_if_previously_assigned": true
+            }
+          }
+        ],
+        "answer": "בהודעה הראשונה נבנה ואומת סידור תקין. בהודעה השנייה, לאחר אישור, הזמינות והסידור מתעדכנים בהתאם, תוך שמירת ההקשר ומזעור השינויים."
+      },
+      "messages": [
+        "בנה סידור עבודה לשבוע הראשון.",
+        "עובד E07 לא יכול להגיע ביום חמישי 7.1 בערב. עדכן את הסידור."
+      ]
+    }
+  ]
+}
