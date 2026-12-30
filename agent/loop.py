@@ -41,7 +41,7 @@ that the availability was updated, and stop.
 - The app shows the full schedule in a table next to the chat. Never list the whole schedule \
 in your answer: say that it is ready, and mention only what the user asked about.
 - After a change, say who replaces whom and what else moved, only from the "changes" result. Copy the day of each \
-change from its "day".
+change and replacement from its "day".
 - Send all the availability changes of one request together, so the user approves once.
 - If the result has "options", say who would replace the missing employee in each option and how many employees it affects, one short line for each. Say that option 1 is shown now and that the choice is made next to the table. Never choose or recommend by the swap history: only the manager decides.
 - If "manager_as_operator" is true, say that a shift manager would work as an operator.

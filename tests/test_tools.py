@@ -170,6 +170,7 @@ def test_options_describe_the_replacement_and_the_impact(box: Toolbox) -> None:
     for schedule_id, option in zip(ids, result["options"], strict=True):
         assert box.violations(schedule_id) == []
         [replacement] = option["replacements"]
+        assert replacement["day"] == day_name(replacement["date"])
         assert replacement["instead_of"] == "דנה פרץ (E06)"
         person = box.plant.employees[box._find(replacement["employee"])]
         assert replacement["swaps_last_12_months"] == {

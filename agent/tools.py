@@ -283,7 +283,7 @@ class Toolbox:
                 if came[1:] == left[1:]:
                     person = self.plant.employees[came.employee_id]
                     replacements.append({
-                        "date": left.date, "shift": left.shift,
+                        "date": left.date, "day": day_name(left.date), "shift": left.shift,
                         "instead_of": self.label(left.employee_id),
                         "employee": self.label(came.employee_id),
                         "manager_as_operator": came.skill not in person.skills,
