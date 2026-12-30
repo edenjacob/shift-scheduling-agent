@@ -5,6 +5,7 @@ from collections.abc import Callable
 from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -50,6 +51,7 @@ def first_schedule() -> list[Assignment]:
 def start_conversation() -> None:
     """Start over with the original data and a ready schedule for the first week."""
     state.folder = TemporaryDirectory(ignore_cleanup_errors=True)  # one copy for each visitor
+    state.output = ROOT / "output" / uuid4().hex  # never shared, so nobody's file is replaced
     state.toolbox = Toolbox(Path(state.folder.name))
     try:
         state.toolbox.open_with(FIRST_WEEK, first_schedule())
@@ -263,7 +265,7 @@ def show_shortage(locked: bool) -> None:
 
 
 def approve_schedule(schedule_id: str) -> None:
-    state.toolbox.save_schedule(schedule_id, ROOT / "output")
+    state.toolbox.save_schedule(schedule_id, state.output)
     if state.agent:
         state.agent.note("אישרתי את הסידור שמוצג")
 
