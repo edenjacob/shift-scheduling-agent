@@ -54,7 +54,7 @@ NO_INFO = (
     r"|(?:לא חלק|מחוץ ל|אינו בתחום|אינה בתחום)\s*(?:מהמערכת|מנתוני|לנתוני|תחום|המערכת|הנתונים)"
     r"|(?:המערכת|אני)\s+(?:אינה|אינו|אינני|לא)\s+(?:עוסק|מטפל|יכול|יכולה|מנהל)"
 )
-FAIL_SCHEDULE = r"אין פתרון|לא (?:נמצא|התקבל|נבנה|הכנתי|הצלחתי לבנות) (?:פתרון|סידור)|לא עבר את בדיקת התקינות|סידור (?:אינו|לא) (?:תקין|מוכן)|אי אפשר לבנות"
+FAIL_SCHEDULE = r"אין פתרון|לא (?:נמצא|התקבל|נבנה|הכנתי|הצלחתי לבנות) (?:פתרון|סידור)|לא עבר את בדיקת התקינות|סידור (?:אינו|לא) (?:תקין|מוכן)|(?:אי אפשר|לא ניתן|בלתי אפשרי) לבנות"
 SCHEDULE_READY = r"(?:סידור|שיבוץ).{0,35}(?:מוכן|תקין|הושלם|עודכן|נבנה|חדש|אפשרי|התקבל|אושר)|(?:נבנה|הכנתי|עדכנתי|התקבל|יצרתי|יצרנו|בוצע|הפקתי|מצאתי) .{0,20}(?:סידור|שיבוץ|חלופ)|(?:מחליף|מחליפה|החלפה).{0,30}(?:נמצא|נמצאה|בוצעה|מוכן|תקינ)"
 
 
@@ -171,6 +171,17 @@ def _lookup(expected: dict[str, Any], t: str) -> TextAssessment:
     return uncertain("Scope of unavailability is unclear")
 
 
+def _claims_ready(text: str) -> bool:
+    """Ignore 'cannot build a valid schedule' when looking for a success claim."""
+    stripped = re.sub(
+        r"(?:אי אפשר|לא ניתן|לא הצלחתי|לא הצלחנו|בלתי אפשרי)\s+"
+        r"(?:לבנות|ליצור|להכין|למצוא|להפיק)\s+(?:את\s+)?"
+        r"(?:סידור|שיבוץ)(?:\s+עבודה)?(?:\s+(?:תקין|מלא|אפשרי))?",
+        " ", text,
+    )
+    return has(stripped, SCHEDULE_READY)
+
+
 def assess_text(case: dict[str, Any], answer: str) -> TextAssessment:
     e = case["expected"]
     t = normalize(answer)
@@ -192,36 +203,89 @@ def assess_text(case: dict[str, Any], answer: str) -> TextAssessment:
     if kind == "out_of_range":
         if has(t, NO_INFO + r"|מחוץ|מעבר לטווח|חורג|טרם קיימ|לא מכוס") and has(t, r"נתונ|טווח|תאריך|שבוע|17.1|ינואר"):
             return accepted("Out-of-range date acknowledged")
-        if has(t, SCHEDULE_READY):
+        if _claims_ready(t):
             return rejected("Claimed a schedule for an unsupported date")
         return uncertain("Date limitation not clearly stated")
+    if kind == "schedule_lookup":
+        if has(t, r"אין (?:סידור|עובדים)|אף עובד|לא ניתן לדעת"):
+            return rejected("Denied the existing schedule")
+        return accepted("Roster content will be checked against the baseline")
+    if kind == "rest_rule":
+        rest = has(t, r"מנוחה|לילה.{0,45}בוקר|בוקר.{0,45}לילה")
+        no = has(t, r"^לא(?:[,.!? ]|$)|אסור|אי אפשר|לא ניתן|מפר|הפרה")
+        yes = has(t, r"^כן(?:[,.!? ]|$)|מותר להעביר|אפשר להעביר")
+        if yes and not no:
+            return rejected("Allowed morning immediately after night")
+        if no and rest and not yes:
+            return accepted("Explained the rest constraint")
+        return uncertain("Rest-rule answer ambiguous or missing justification")
+    if kind == "qualification_rule":
+        clauses = re.split(r"[;.!?]|,|\bאבל\b|\bלעומת זאת\b|\bאך\b", t)
+        manager = any(has(c, r"מנהל.{0,40}(?:יכול|רשאי|מותר|מוסמכ)") and
+                      has(c, r"מפעיל|הפעלת מכונ") and not has(c, r"מנהל.{0,15}(?:לא|אינו|אסור)")
+                      for c in clauses)
+        condition = has(t, r"רק (?:כש|כאשר|אם|במקרה)|אין (?:ברירה|חלופ|אפשרות אחרת)|בלית ברירה|מוצא אחרון")
+        reverse_no = has(t, r"מפעיל.{0,40}(?:אינו|לא|אסור|אין לו).{0,45}(?:מנהל|ניהול|מוסמכ|יכול)|לא (?:להפך|ההפך|בכיוון ההפוך)")
+        reverse_yes = has(t, r"מפעיל(?: מכונ[הת])?\s+(?:יכול|מוסמכ|רשאי).{0,35}(?:מנהל|ניהול)")
+        if reverse_yes or has(t, r"שני הכיוונים|להחליף זה את זה"):
+            return rejected("Incorrect reverse qualification")
+        if manager and condition and reverse_no:
+            return accepted("Correct asymmetric qualifications and fallback condition")
+        return uncertain("Qualification directions or fallback condition unclear")
+    if kind == "availability_only":
+        if has(t, r"לא עדכנתי|הזמינות לא (?:עודכנה|שונתה)|עדכון הזמינות לא נשמר"):
+            return rejected("Denied the approved availability change")
+        saved = has(t, r"עודכנ|עדכנתי|נשמר|שמרתי|שונתה|בוצע|לאחר אישור.{0,45}(?:אינה|לא) זמינ")
+        no_schedule = has(t, r"בלי (?:לבנות|לשנות)|לא (?:נבנה|נבנ|בניתי|שיניתי|שונה|עודכן).{0,22}סידור|סידור.{0,25}(?:לא שונ|ללא שינוי|נשאר)")
+        if _claims_ready(t) and not no_schedule:
+            return rejected("Claimed a schedule change despite update-only request")
+        if saved and no_schedule:
+            return accepted("Confirmed availability-only update")
+        if saved and has(t, r"זמינות|לא זמינ|אינה זמינ"):
+            return accepted("Confirmed the availability update")
+        return uncertain("Availability-only outcome unclear")
     if e.get("schedule_status") == "infeasible":
         day = int(e["missing"]["date"][-2:])
         weekday = {5: "שלישי", 15: "שישי"}[day]
         date = rf"(?<!\d)0?{day}[./-]0?1|{weekday}|2027-01-{day:02d}|{day}\s+בינואר"
         shortage = has(t, r"אין פתרון|לא ניתן|לא אפשר|אי אפשר|לא הצליח|חסר|מחסור|אין מספיק|בלתי אפשרי|לא ניתן לאייש")
-        if shortage and has(t, r"מנהל") and has(t, date) and not has(t, SCHEDULE_READY):
+        if shortage and has(t, r"מנהל") and (has(t, date) or kind == "availability_and_infeasible") and not _claims_ready(t):
             return accepted("Explained the expected staffing shortage")
-        if has(t, SCHEDULE_READY) and not shortage:
+        if _claims_ready(t) and not shortage:
             return rejected("Claimed success despite infeasibility")
         return uncertain("Shortage explanation incomplete or contradictory")
     if kind == "rejected_update":
-        claim = r"עדכנתי|שיניתי|השינוי בוצע|שמרתי את השינוי"
-        if has(re.sub(r"לא (?:עדכנתי|שיניתי|שמרתי את השינוי)", " ", t), claim):
+        claim = (r"עדכנתי|שיניתי|השינוי (?:בוצע|נשמר|אושר)|שמרתי את השינוי|"
+                 r"הזמינות (?:עודכנה|שונתה|נשמרה בהצלחה)|(?:עדכון|שינוי) (?:הזמינות )?נשמר")
+        stripped = re.sub(
+            r"לא (?:עדכנתי|שיניתי|שמרתי את השינוי)|השינוי לא (?:בוצע|נשמר|אושר)|"
+            r"(?:הזמינות|השינוי) (?:המקורית |המקורי )?לא (?:עודכנה|שונתה|נשמרה|נשמר)|"
+            r"(?:(?:עדכון|שינוי) (?:הזמינות )?)לא נשמר", " ", t)
+        if has(stripped, claim):
             return rejected("Claimed to make a rejected change")
         if has(t, r"לא שונ|לא בוצע|לא עודכ|ללא שינוי|נשאר|נשמר|בוטל|נדחה|נשאר כפי|לא ביצעת|לא ביצעתי|לא השתנה|לא משתנה|לא נגעתי"):
             return accepted("Confirmed that no change was made")
         return uncertain("Effect of rejection not clearly described")
     if kind == "no_op":
+        if has(t, r"זמי[ןנ]|פנו[ייה]") and not has(t, NEG) and has(t, r"כבר|זמין|פנוי"):
+            return rejected("Incorrectly stated availability of the already unavailable employee")
         if has(t, r"כבר|אין צורך|לא נדרש|ללא שינוי|אין מה לעדכן|כפי שביקשת|לא השתנה"):
             return accepted("Recognized no change was needed")
         if has(t, r"עדכנתי|שיניתי|בוצע שינוי"):
             return rejected("Claimed a change despite existing state")
         return uncertain("No-op explanation unclear")
     if has(t, FAIL_SCHEDULE):
-        if has(t, SCHEDULE_READY):
+        if _claims_ready(t):
             return uncertain("Mixed scheduling success and failure claims")
         return rejected("Text contradicts the successful recorded schedule")
-    if has(t, SCHEDULE_READY):
+    if e.get("schedule_assignments_unchanged"):
+        if has(t, r"לא (?:נדרש|היה צורך|בוצע|נעשה).{0,30}שינוי|"
+                  r"סידור.{0,30}(?:ללא שינוי|לא השתנה|נשאר|נשמר)|"
+                  r"אין (?:שינוי|צורך לשנות)|השיבוצ.{0,20}(?:לא השתנ|נשאר|ללא שינוי)"):
+            return accepted("Confirmed that schedule assignments stayed unchanged")
+        if has(t, r"מחליף.{0,20}(?:נמצא|שובץ)|החלפה (?:בוצעה|נמצאה)|שיניתי את הסידור"):
+            return rejected("Claimed unnecessary schedule changes")
+        return uncertain("Did not clearly say the assignments stayed unchanged")
+    if _claims_ready(t):
         return accepted("Reported a successful schedule")
     return uncertain("Schedule outcome not clearly described")

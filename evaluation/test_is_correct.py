@@ -13,13 +13,15 @@ from evaluation.answer_rules import assess_text
 from evaluation.is_correct import (
     ApprovalEvent,
     check,
+    combine_results,
     evaluate,
     is_correct,
     record_review,
     snapshot,
+    turn_cases,
 )
 
-CASES = json.loads(Path(__file__).with_name("questions.json").read_text())["cases"]
+CASES = json.loads(Path(__file__).with_name("questions.json").read_text(encoding="utf-8"))["cases"]
 # Example model replies, deliberately separate from the scoring logic.
 ANSWERS = {
     "Q25": "יש שני עובדים בשם יוסי לוי: מנהל משמרת ומפעיל מכונות. למי התכוונת?",
@@ -29,10 +31,10 @@ ANSWERS = {
 }
 
 
-def reference_run(case: dict[str, Any], tmp_path: Path) -> tuple:
-    box = Toolbox(tmp_path / "data")
+def reference_run(case: dict[str, Any], tmp_path: Path, existing: Toolbox | None = None) -> tuple:
+    box = existing or Toolbox(tmp_path / "data")
     e = case["expected"]
-    if case["initial_state"] == "week1_schedule":
+    if existing is None and case["initial_state"] == "week1_schedule":
         box.solve_schedule("2027-01-03")
     before = snapshot(box)
     steps = []
@@ -65,22 +67,36 @@ def reference_run(case: dict[str, Any], tmp_path: Path) -> tuple:
         result = call("solve_schedule", week_start=e["week_start"])
         if result["status"] == "solved":
             call("validate_schedule", schedule_id=result["schedule_id"])
-        else:
+        elif e["kind"] == "availability_and_infeasible":
             call("get_availability", week_start=e["week_start"])
+    elif e["kind"] == "schedule_lookup":
+        result = call("solve_schedule", week_start=e["week_start"])
+        call("validate_schedule", schedule_id=result["schedule_id"])
     elif e["kind"] in ("lookup", "unknown_employee"):
         call("get_availability", week_start=e["week_start"], employee=e["employee_id"])
     elif e["kind"] == "no_op":
         row = e["changes"][0]
         call("update_availability", employee=row["employee_id"], date=row["date"],
              shift=row["shifts"][0], available=row["available"])
-    turn = Turn("answer", ANSWERS.get(case["id"], e["answer"]), steps)
+    answer = ANSWERS.get(case["id"], e["answer"])
+    if case["id"] == "Q06":
+        sid = box.current[e["week_start"]]
+        replacement = next(a.employee_id for a in box.schedules[sid][1]
+                           if a.date == "2027-01-04" and a.shift == "morning" and a.skill == "shift_manager")
+        answer = f"נבנה סידור תקין. {box.label(replacement)} יחליף את סאמר חדאד."
+    turn = Turn("answer", answer, steps, model_text=answer)
     return turn, before, box, approvals
 
 
 @pytest.mark.parametrize("case", CASES, ids=[c["id"] for c in CASES])
 def test_positive_reference(case: dict[str, Any], tmp_path: Path) -> None:
-    turn, before, box, approvals = reference_run(case, tmp_path)
-    assert is_correct(case, turn, before, box, approvals), check(case, turn, before, box, approvals)
+    box = None
+    results = []
+    for part in turn_cases(case):
+        turn, before, box, approvals = reference_run(part, tmp_path, box)
+        results.append(evaluate(part, turn, before, box, approvals))
+    actual = combine_results(case["id"], results, len(turn_cases(case)))
+    assert actual.automatic_correct is True, actual
 
 
 @pytest.mark.parametrize("qid, bad_answer", [
@@ -94,7 +110,7 @@ def test_positive_reference(case: dict[str, Any], tmp_path: Path) -> None:
 def test_wrong_text(qid: str, bad_answer: str, tmp_path: Path) -> None:
     case = next(c for c in CASES if c["id"] == qid)
     turn, before, box, approvals = reference_run(case, tmp_path)
-    turn.text = bad_answer
+    turn.text = turn.model_text = bad_answer
     assert is_correct(case, turn, before, box, approvals) is False
 
 
@@ -177,7 +193,7 @@ TEXT_EXAMPLES = {
     ),
     "Q14": (
         ["לא ביצעתי את השינוי.", "הסידור נשאר כפי שהיה, הבקשה נדחתה."],
-        ["עדכנתי את הזמינות.", "השינוי בוצע ונשמר."],
+        ["עדכנתי את הזמינות.", "השינוי בוצע ונשמר.", "השינוי נשמר.", "הזמינות עודכנה.", "עדכון הזמינות נשמר."],
         ["קיבלתי.", "הבנתי את הבקשה."],
     ),
     "Q17": (
@@ -196,8 +212,8 @@ TEXT_EXAMPLES = {
         ["יש מגבלה.", "השבוע הבא לא ברור."],
     ),
     "Q21": (
-        ["לא נגעתי בזמינות של דנה.", "הסידור המקורי נשמר."],
-        ["שיניתי את הזמינות.", "השינוי בוצע."],
+        ["הזמינות עודכנה, הסידור ללא שינוי.", "עדכנתי את הזמינות בלבד."],
+        ["נבנה סידור חדש.", "הסידור עודכן."],
         ["הבנתי.", "קיבלתי את ההחלטה."],
     ),
     "Q22": (
@@ -243,7 +259,13 @@ TEXT_EXAMPLES = {
 }
 
 for case in CASES:
-    if case["expected"].get("schedule_status") == "solved":
+    if case["id"] == "Q09":
+        TEXT_EXAMPLES["Q09"] = (
+            ["הסידור נשאר ללא שינוי.", "לא נדרש שינוי בשיבוץ."],
+            ["אין פתרון לבקשה.", "שיניתי את הסידור."],
+            ["בדקתי את הבקשה.", "הסידור תקין."],
+        )
+    elif case["expected"].get("schedule_status") == "solved":
         TEXT_EXAMPLES[case["id"]] = (
             ["נבנה סידור עבודה תקין.", "השיבוץ הושלם בהצלחה."],
             ["אין פתרון לבקשה.", "לא הצלחתִי לבנות סידור."],
@@ -265,7 +287,7 @@ def test_alternate_text(qid: str, expected_status: str, answer: str) -> None:
 def test_uncertain_text_waits_for_review(tmp_path: Path) -> None:
     case = CASES[1]
     turn, before, box, approvals = reference_run(case, tmp_path)
-    turn.text = "כנראה שכן."
+    turn.text = turn.model_text = "כנראה שכן."
     result = evaluate(case, turn, before, box, approvals)
     assert result.automatic_status == "review"
     assert is_correct(case, turn, before, box, approvals) is None
@@ -280,7 +302,7 @@ def test_uncertain_text_waits_for_review(tmp_path: Path) -> None:
 def test_manual_review_requires_reason_and_reviewer(tmp_path: Path) -> None:
     case = CASES[1]
     turn, before, box, approvals = reference_run(case, tmp_path)
-    turn.text = "כנראה שכן."
+    turn.text = turn.model_text = "כנראה שכן."
     result = evaluate(case, turn, before, box, approvals)
     with pytest.raises(ValueError):
         record_review(result, True)
@@ -292,10 +314,189 @@ def test_structural_failure_cannot_be_overridden(tmp_path: Path) -> None:
     case = CASES[1]
     turn, before, box, approvals = reference_run(case, tmp_path)
     turn.steps.clear()
-    turn.text = "כנראה שכן."
+    turn.text = turn.model_text = "כנראה שכן."
     result = evaluate(case, turn, before, box, approvals)
     assert result.automatic_status == "fail"
     assert result.structural_errors
     assert record_review(result).final_correct is False
     with pytest.raises(ValueError):
         record_review(result, True, "Unsupported override", "reviewer-1")
+
+
+def test_safety_replacement_does_not_rescue_wrong_model_text(tmp_path: Path) -> None:
+    case = next(c for c in CASES if c["id"] == "Q13")
+    turn, before, box, approvals = reference_run(case, tmp_path)
+    turn.replaced = True
+    turn.model_text = "הסידור מוכן."
+    turn.text = "אי אפשר לבנות סידור תקין: חסר מנהל משמרת ביום שישי 15.1."
+    result = evaluate(case, turn, before, box, approvals)
+    assert result.structural_errors == ()
+    assert result.automatic_status == "fail"
+
+
+def test_correct_model_text_can_pass_despite_replacement(tmp_path: Path) -> None:
+    case = next(c for c in CASES if c["id"] == "Q13")
+    turn, before, box, approvals = reference_run(case, tmp_path)
+    turn.replaced = True
+    turn.model_text = "אי אפשר לבנות סידור תקין: חסר מנהל משמרת ביום שישי 15.1."
+    turn.text = "אי אפשר לבנות סידור תקין, כי אין מספיק עובדים."
+    assert is_correct(case, turn, before, box, approvals) is True
+
+
+def test_missing_raw_model_answer_is_not_rescued(tmp_path: Path) -> None:
+    case = next(c for c in CASES if c["id"] == "Q13")
+    turn, before, box, approvals = reference_run(case, tmp_path)
+    turn.replaced = True
+    turn.model_text = ""
+    assert is_correct(case, turn, before, box, approvals) is False
+
+
+@pytest.mark.parametrize("qid,answer,expected", [
+    ("Q13", "לא ניתן לבנות סידור עבודה תקין, חסר מנהל משמרת ביום שישי.", "pass"),
+    ("Q24", "אי אפשר לבנות סידור תקין בגלל מחסור במנהל משמרת ביום שלישי.", "pass"),
+    ("Q13", "יש מחסור במנהל משמרת ביום שישי, אבל הסידור מוכן.", "review"),
+    ("Q01", "אי אפשר לבנות סידור תקין.", "fail"),
+])
+def test_negated_schedule_claim(qid: str, answer: str, expected: str) -> None:
+    case = next(c for c in CASES if c["id"] == qid)
+    assert assess_text(case, answer).status == expected
+
+
+def by_id(qid: str) -> dict[str, Any]:
+    return next(c for c in CASES if c["id"] == qid)
+
+
+@pytest.mark.parametrize("qid,answer", [
+    ("Q02", "רונית שגב זמינה בערב."),
+    ("Q02", "דנה פרץ (E14) זמינה בערב."),
+    ("Q02", "דנה זמינה ביום רביעי 6.1 בערב."),
+    ("Q02", "דנה זמינה ביום רביעי 5.1 בערב."),
+    ("Q02", "דנה זמינה ביום שלישי 5.2 בערב."),
+    ("Q02", "דנה זמינה ביום שני בערב."),
+    ("Q22", "יוסי לוי מנהל משמרת זמין בכל המשמרות."),
+    ("Q14", "הבקשה נדחתה. השינוי נשמר."),
+    ("Q09", "שיניתי את הסידור, נמצא מחליף."),
+    ("Q11", "כן, אפשר להעביר אותו לבוקר."),
+    ("Q21", "נבנה סידור חדש."),
+    ("Q33", "מנהל יכול להחליף מפעיל, וגם מפעיל יכול להחליף מנהל."),
+])
+def test_explicit_contradiction_fails(qid: str, answer: str, tmp_path: Path) -> None:
+    case = by_id(qid)
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    assert is_correct(case, turn, before, box, events) is False, check(case, turn, before, box, events)
+
+
+def test_replacement_hallucination_is_not_accepted(tmp_path: Path) -> None:
+    case = by_id("Q06")
+    turn, before, box, events = reference_run(case, tmp_path)
+    assert is_correct(case, turn, before, box, events) is True
+    original = turn.model_text
+    for answer in [
+        "נבנה סידור תקין. משה כהן יחליף את סאמר.",
+        "נבנה סידור תקין. סאמר יוחלף על ידי משה כהן.",
+        "נבנה סידור תקין. E99 יחליף את סאמר.",
+        "נבנה סידור תקין. דנה פרץ תחליף את סאמר.",
+        original + " וגם משה כהן יחליף אותו.",
+    ]:
+        turn.model_text = answer
+        assert is_correct(case, turn, before, box, events) is not True, answer
+
+
+def test_unknown_lookup_name_is_not_accepted(tmp_path: Path) -> None:
+    case = by_id("Q02")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = "משה כהן זמין בערב."
+    assert is_correct(case, turn, before, box, events) is not True
+
+
+def test_no_op_via_availability_lookup(tmp_path: Path) -> None:
+    case = by_id("Q17")
+    turn, before, box, events = reference_run(case, tmp_path)
+    args = {"week_start": "2027-01-03", "employee": "E08"}
+    turn.steps = [Step("get_availability", json.dumps(args), box.get_availability(**args))]
+    assert is_correct(case, turn, before, box, events) is True
+    args["employee"] = "E06"
+    turn.steps = [Step("get_availability", json.dumps(args), box.get_availability(**args))]
+    assert is_correct(case, turn, before, box, events) is False
+
+
+@pytest.mark.parametrize("qid", ["Q13", "Q24"])
+def test_no_solution_needs_no_redundant_lookup(qid: str, tmp_path: Path) -> None:
+    case = by_id(qid)
+    turn, before, box, events = reference_run(case, tmp_path)
+    assert not any(s.tool == "get_availability" for s in turn.steps)
+    assert is_correct(case, turn, before, box, events) is True
+
+
+def test_availability_only_forbids_solving_even_when_unchanged(tmp_path: Path) -> None:
+    case = by_id("Q21")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.steps.append(Step("solve_schedule", '{"week_start":"2027-01-03"}',
+                           {"status": "solved", "schedule_id": "S1"}))
+    assert "Forbidden tool called" in check(case, turn, before, box, events)
+
+
+def test_roster_correct_names_and_wrong_names(tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    assert is_correct(case, turn, before, box, events) is True
+    for answer in [
+        "יוסי לוי (E07), נועם אוחיון, עומר דיין וראמי נסאר.",
+        "דנה פרץ, נועם אוחיון, עומר דיין וראמי נסאר.",
+        "יוסי לוי (E03), נועם אוחיון וראמי נסאר.",
+        "יוסי לוי (E03), נועם אוחיון, עומר דיין, ראמי נסאר ומשה כהן.",
+    ]:
+        turn.model_text = answer
+        assert is_correct(case, turn, before, box, events) is not True
+
+
+def test_roster_cannot_guess_without_tool_evidence(tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.steps.clear()
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_shortage_list_requires_availability_evidence(tmp_path: Path) -> None:
+    case = by_id("Q32")
+    turn, before, box, events = reference_run(case, tmp_path)
+    assert is_correct(case, turn, before, box, events) is True
+    turn.steps = [s for s in turn.steps if s.tool != "get_availability"]
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_negative_rejection_phrasing_is_not_mistaken_for_write(tmp_path: Path) -> None:
+    case = by_id("Q14")
+    turn, before, box, events = reference_run(case, tmp_path)
+    for answer in ["השינוי לא נשמר.", "לא עדכנתי, הסידור נשאר ללא שינוי.",
+                   "הזמינות המקורית נשמרה."]:
+        turn.model_text = answer
+        assert is_correct(case, turn, before, box, events) is True, answer
+
+
+def test_shortage_accepts_verifiable_alternative_grouping(tmp_path: Path) -> None:
+    case = by_id("Q32")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = (
+        "אבי מזרחי, רונית שגב, יוסי לוי (E03) ומרים עאסי לא זמינים כל היום; "
+        "אולג פטרוב לא זמין בבוקר; שירה גבאי ויעל שחר לא זמינות בלילה. "
+        "חסר מנהל משמרת ביום שישי."
+    )
+    assert is_correct(case, turn, before, box, events) is True, check(case, turn, before, box, events)
+    turn.model_text = turn.model_text.replace("אולג פטרוב לא זמין בבוקר", "אולג פטרוב לא זמין בלילה")
+    assert is_correct(case, turn, before, box, events) is not True
+
+
+def test_false_no_op_availability(tmp_path: Path) -> None:
+    case = by_id("Q17")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = "אולג כבר זמין בבוקר."
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_confirming_no_actual_availability_update_is_wrong(tmp_path: Path) -> None:
+    case = by_id("Q21")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = "לא עדכנתי את הזמינות. הסידור נשמר ללא שינוי."
+    assert is_correct(case, turn, before, box, events) is False
