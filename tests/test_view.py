@@ -90,9 +90,21 @@ def test_option_shows_history_and_a_manager_warning() -> None:
         "affected": [{"employee": "אבי מזרחי (E01)", "shifts_before": 4, "shifts_after": 5,
                       "nights_before": 1, "nights_after": 1}],
     }
-    html = view.option_html(option)
+    html = view.option_html(load_plant(), option)
     assert "מנהל במקום מפעיל" in html
     assert "<dt>בקשות להחלפה</dt><dd>3</dd>" in html
     assert "<dt>החלפות לטובת אחרים</dt><dd>6</dd>" in html
     assert "<dt>עובדים שהסידור שלהם משתנה</dt><dd>1</dd>" in html
-    assert "מי יחליף את דנה פרץ ביום ראשון 3.1, משמרת ערב?" == view.options_title([option])
+    assert "מי יחליף את דנה פרץ ביום ראשון 3.1, משמרת ערב?" == view.options_title(load_plant(), [option])
+
+
+def test_employees_with_the_same_name_are_told_apart() -> None:
+    plant = load_plant()
+    replacement = {"employee": "יוסי לוי (E07)", "instead_of": "יוסי לוי (E03)", "date": WEEK,
+                   "shift": "morning", "manager_as_operator": False,
+                   "swaps_last_12_months": {"requested": 0, "helped_others": 0}}
+    option = {"replacements": [replacement], "affected": []}
+    assert "<h4>יוסי לוי E07</h4>" in view.option_html(plant, option)
+    assert "יוסי לוי E03" in view.options_title(plant, [option])
+    violation = {"rule": "not_available", "employee_id": "E07", "date": WEEK, "shift": "morning"}
+    assert "יוסי לוי E07" in view.violation_text(plant, violation)
