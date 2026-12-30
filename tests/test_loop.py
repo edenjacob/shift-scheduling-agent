@@ -94,3 +94,19 @@ def test_prompt_lists_the_real_dates(box: Toolbox) -> None:
     prompt = system_prompt(box)
     assert "Tuesday 2027-01-05" in prompt
     assert "Saturday 2027-01-16" in prompt
+
+
+def test_one_empty_reply_is_tried_again(tmp_path: Path) -> None:
+    model = FakeModel(say(""), say("הסידור מוכן"))
+    turn = Agent(model, "m", Toolbox(tmp_path / "work")).send("שלום")
+    assert (turn.status, turn.text) == ("answer", "הסידור מוכן")
+
+
+def test_what_the_user_did_in_the_app_reaches_the_model_once(tmp_path: Path) -> None:
+    model = FakeModel(say("בסדר"))
+    agent = Agent(model, "m", Toolbox(tmp_path / "work"))
+    agent.note("בחרתי באפשרות 2")
+    agent.send("תודה")
+    agent.send("עוד שאלה")
+    questions = [m["content"] for m in model.sent[-1] if m["role"] == "user"]
+    assert questions == ["[בחרתי באפשרות 2]\nתודה", "עוד שאלה"]

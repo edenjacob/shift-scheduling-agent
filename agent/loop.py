@@ -29,6 +29,8 @@ Always validate a schedule before you present it, and present it only if it is v
 in your answer: say that it is ready, and mention only what the user asked about.
 - After a change, say who replaces whom and what else moved, only from the "changes" result.
 - Send all the availability changes of one request together, so the user approves once.
+- If the result has "options", say who would replace the missing employee in each option and how many employees it affects, one short line for each. Say that option 1 is shown now and that the choice is made next to the table. Never choose or recommend by the swap history: only the manager decides.
+- If "manager_as_operator" is true, say that a shift manager would work as an operator.
 - If the changes are empty, say that the schedule did not have to change.
 - An approved change is final. Do not ask for approval again, continue to the schedule.
 - If the user rejects a change, stop and say that nothing was changed.
@@ -87,16 +89,23 @@ class Agent:
         ]
         self._waiting: dict[str, tuple[str, str]] = {}  # request id -> call id, arguments
         self._turn = Turn("answer")
+        self._notes: list[str] = []
 
     @property
     def waiting(self) -> list[str]:
         """Requests the user has to approve or reject."""
         return list(self._waiting)
 
+    def note(self, text: str) -> None:
+        """Remember something the user did in the app. The model gets it with the next message."""
+        self._notes.append(text)
+
     def send(self, text: str) -> Turn:
         if self._waiting:
             raise ValueError("Approve or reject the pending change first")
-        self._messages.append({"role": "user", "content": text})
+        content = "\n".join([*(f"[{note}]" for note in self._notes), text])
+        self._notes.clear()
+        self._messages.append({"role": "user", "content": content})
         self._turn = Turn("answer")
         return self._run()
 
@@ -117,6 +126,7 @@ class Agent:
 
     def _run(self) -> Turn:
         turn = self._turn
+        retried = False
         while turn.requests < MAX_STEPS:
             turn.requests += 1
             try:
@@ -132,6 +142,9 @@ class Agent:
             calls = (message.tool_calls or []) if message else []
             if not calls:
                 text = ((message.content or "") if message else "").strip()
+                if not text and not retried:
+                    retried = True  # small models sometimes return nothing once
+                    continue
                 if not text:
                     return self._stop("error", "המודל לא החזיר תשובה. נסו שוב.")
                 self._messages.append({"role": "assistant", "content": text})

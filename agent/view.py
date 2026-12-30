@@ -6,7 +6,7 @@ from datetime import date
 from html import escape
 from typing import Any
 
-from agent.plant import SHIFTS, Assignment, Plant, week_days
+from agent.plant import SHIFTS, Assignment, Plant, night_workers, week_days
 
 DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")  # Monday first, as in Python
 SHIFT_NAMES = {"morning": "בוקר", "evening": "ערב", "night": "לילה"}
@@ -106,11 +106,6 @@ def schedule_table(plant: Plant, week_start: str, schedule: Iterable[Assignment]
             f'<tbody>{"".join(rows)}</tbody></table></div>')
 
 
-def _main_skill(plant: Plant, employee_id: str) -> str:
-    """Return the group an employee is listed in. Some employees have two skills."""
-    return next(s for s in SKILL_NAMES if s in plant.employees[employee_id].skills)
-
-
 def _person(plant: Plant, employee_id: str) -> str:
     return f"{escape(plant.employees[employee_id].name)} <small>{employee_id}</small>"
 
@@ -141,7 +136,9 @@ def week_table(plant: Plant, week_start: str, schedule: Iterable[Assignment],
     for group, title in SKILL_GROUPS.items():
         people = [
             i for i, e in plant.employees.items()
-            if _main_skill(plant, i) == group and (skill is None or skill in e.skills)
+            if e.role == group
+            and (skill is None or skill in e.skills
+                 or any(a.employee_id == i and a.skill == skill for a in now))
             and search.strip() in f"{e.name} {i}"
         ]
         if people:
@@ -227,3 +224,35 @@ def coverage(plant: Plant, week_start: str, schedule: Iterable[Assignment],
     short = {place[:2] for place, n in need.items() if have[place] < n}
     filled = sum(min(have[place], n) for place, n in need.items())
     return len(shifts) - len(short), len(shifts), filled, sum(need.values())
+
+
+def night_gap(plant: Plant, week_start: str, schedule: Iterable[Assignment]) -> int:
+    """Return the largest gap between most and fewest nights inside one role."""
+    nights = Counter(a.employee_id for a in schedule if a.shift == "night")
+    groups = [[nights[i] for i in ids] for ids in night_workers(plant, week_start).values() if ids]
+    return max((max(group) - min(group) for group in groups), default=0)
+
+
+def option_html(option: dict[str, Any]) -> str:
+    """Describe one replacement option for the manager to compare."""
+    parts = []
+    for r in option["replacements"]:
+        swaps = r["swaps_last_12_months"]
+        parts.append(
+            f"<h4>{escape(r['employee'])}</h4>"
+            f"<p>במקום {escape(r['instead_of'])}<br>{day_name(r['date'])}, "
+            f"{SHIFT_NAMES[r['shift']]}</p>"
+            + ("<p class=warn>מנהל במקום מפעיל</p>" if r["manager_as_operator"] else "")
+            + f"<p>ביקש/ה החלפה: <b>{swaps['requested']}</b><br>"
+              f"עזר/ה לאחרים: <b>{swaps['helped_others']}</b><br>"
+              "<small>ב-12 החודשים האחרונים</small></p>")
+    lines = []
+    for person in option["affected"]:
+        changed = [
+            f"{name} {person[f'{key}_before']} ← {person[f'{key}_after']}"
+            for key, name in (("shifts", "משמרות"), ("nights", "לילות"))
+            if person[f"{key}_before"] != person[f"{key}_after"]]
+        lines.append(f"<li>{escape(person['employee'])}: "
+                     f"{', '.join(changed) or 'אותו מספר משמרות ולילות'}</li>")
+    return (f'<div class="option">{"".join(parts)}<p>עובדים מושפעים: <b>{len(lines)}</b></p>'
+            f"<ul>{''.join(lines)}</ul></div>")

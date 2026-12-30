@@ -2,10 +2,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import streamlit as st
 from conftest import FakeModel, say, use
 from streamlit.testing.v1 import AppTest
 
 import agent.loop
+import agent.solver
 from agent.tools import Toolbox
 
 APP = Path(__file__).parent.parent / "app.py"
@@ -67,8 +69,11 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert "3 צעדים" in app.expander[0].label
     assert app.session_state["view"] == "changes"
     assert saved == []
+    press(app, "בחירה באפשרות 2")
+    assert app.session_state["toolbox"].current[WEEK] == "S3"
+    assert saved == []  # choosing is not approving
     press(app, "אשר סידור")
-    assert saved == ["S2"]
+    assert saved == ["S3"]
 
 
 def test_rejection_keeps_the_schedule(monkeypatch: pytest.MonkeyPatch, saved: list[str]) -> None:
@@ -133,3 +138,16 @@ def test_every_view_opens_and_survives_a_closed_chat(
     assert not app.exception
     assert len(app.chat_input) == 0
     assert "אשר סידור" in labels(app)
+
+
+def test_opens_even_when_the_solver_is_too_slow(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    def too_slow(*_: Any) -> None:
+        raise RuntimeError("TimeLimit")
+
+    st.cache_data.clear()
+    monkeypatch.setattr(agent.solver, "solve", too_slow)
+    app = open_app(monkeypatch, say("שלום"))
+    assert "עדיין אין סידור" in app.info[0].value
+    st.cache_data.clear()

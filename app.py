@@ -11,13 +11,15 @@ from dotenv import load_dotenv
 from agent import view
 from agent.config import Config, load_config
 from agent.loop import Agent, Turn, make_client
+from agent.plant import Assignment, load_plant
+from agent.solver import solve
 from agent.tools import Toolbox
 
 ROOT = Path(__file__).parent
 FIRST_WEEK = "2027-01-03"
 EXAMPLES = (
     "דנה לא זמינה ביום שלישי 5.1.2027. עדכן את הסידור",
-    "סאמר לא יכול להגיע ביום רביעי 6.1.2027 בבוקר. מצא לו מחליף",
+    "סאמר לא יכול להגיע ביום שני 4.1.2027 בבוקר. מצא לו מחליף",
     "מרים יכולה לעבוד רק בבוקר ביום שישי 8.1.2027. תסדר בהתאם",
     "מי לא זמין ביום שישי 15.1.2027, והאם עדיין אפשר לאייש את כל המשמרות באותו שבוע?",
     "מתי יוסי לא יכול לעבוד בשבוע הראשון?",
@@ -89,6 +91,12 @@ STYLE = """<style>
 .new { outline: 2px solid #C22F5B; }
 .schedule .gone.gone.gone, .legend .gone { background: #FFFFFF; border: 1px dashed #8A93A6; color: #5B6579;
   text-decoration: line-through; }
+.option { direction: rtl; font-size: 14px; }
+.option h4 { margin: 0; font-size: 16px; color: #1B2A5C; }
+.option p { margin: 0 0 8px; }
+.option ul { margin: 0; padding: 0 18px 0 0; font-size: 13px; }
+.option .warn { background: #FFF1D6; color: #6B4300; border-radius: 6px; padding: 2px 8px; }
+[class*="st-key-option_card"] { background: #F9FAFD; }
 .legend { direction: rtl; font-size: 13px; display: flex; gap: 8px 16px; flex-wrap: wrap; }
 .legend span { margin-left: 4px; }
 </style>"""
@@ -106,16 +114,24 @@ log = logging.getLogger("app")
 state = st.session_state
 
 
+@st.cache_data(show_spinner="בונה את הסידור הראשון…")
+def first_schedule() -> list[Assignment]:
+    """Build the opening schedule once for all visitors. It is always the same."""
+    return solve(load_plant(), FIRST_WEEK).schedule
+
+
 def start_conversation() -> None:
     """Start over with the original data and a ready schedule for the first week."""
     state.folder = TemporaryDirectory(ignore_cleanup_errors=True)  # one copy for each visitor
     state.toolbox = Toolbox(Path(state.folder.name))
-    state.toolbox.solve_schedule(FIRST_WEEK)
+    try:
+        state.toolbox.open_with(FIRST_WEEK, first_schedule())
+    except RuntimeError:  # too slow right now: open without a schedule
+        log.exception("The first schedule was not built")
     state.agent = None
     state.history = []
     state.job = None  # what the agent has to do in this run
     state.missing = {}  # week -> requirements that cannot be covered
-    state.approved = set()
     state.week = FIRST_WEEK
     state.view = "week"
 
@@ -224,7 +240,31 @@ def show_chat(config: Config, busy: bool) -> None:
 
 def approve_schedule(schedule_id: str) -> None:
     state.toolbox.save_schedule(schedule_id, ROOT / "output")
-    state.approved.add(schedule_id)
+    if state.agent:
+        state.agent.note("אישרתי את הסידור שמוצג")
+
+
+def choose_option(schedule_id: str, number: int) -> None:
+    state.toolbox.choose(schedule_id)
+    if state.agent:
+        state.agent.note(f"בחרתי באפשרות {number}, והיא הסידור שמוצג עכשיו")
+
+
+def show_options(schedule_id: str, busy: bool) -> None:
+    """Let the manager compare the replacements and pick one."""
+    box = state.toolbox
+    ids = box.options.get(schedule_id, [])
+    if len(ids) < 2 or box.approved.get(state.week) in ids:
+        return
+    st.markdown("**אפשרויות להחלפה.** כולן תקינות, והבחירה שלך:")
+    for number, (column, option_id) in enumerate(zip(st.columns(len(ids)), ids, strict=True), 1):
+        shown = option_id == schedule_id
+        with column, st.container(border=True, key=f"option_card_{number}"):
+            st.caption(f"אפשרות {number}")
+            st.html(view.option_html(box.option(option_id)))
+            st.button("מוצגת עכשיו" if shown else f"בחירה באפשרות {number}",
+                      key=f"option_{number}", on_click=choose_option, args=(option_id, number),
+                      disabled=busy or shown or bool(box.violations(option_id)), width="stretch")
 
 
 def show_numbers(week: str) -> None:
@@ -237,6 +277,8 @@ def show_numbers(week: str) -> None:
         problems = len(box.violations(schedule_id))
         numbers = [("משמרות מאוישות", f"{shifts}/{all_shifts}", shifts < all_shifts),
                    ("שיבוצים", f"{places}/{all_places}", places < all_places),
+                   ("פער לילות בין עובדים", view.night_gap(
+                       box.plant, week, box.schedules[schedule_id][1]), False),
                    ("הפרות אילוצים", problems, problems > 0)]
     else:
         gaps = sum(gap["people_short"] for gap in state.missing.get(week, []))
@@ -246,7 +288,7 @@ def show_numbers(week: str) -> None:
     st.html(f'<div class="cards">{cards}</div>')
 
 
-def show_view(schedule_id: str) -> None:
+def show_view(schedule_id: str, busy: bool) -> None:
     box = state.toolbox
     week, schedule = box.schedules[schedule_id]
     old_id = box.previous(schedule_id)
@@ -256,13 +298,15 @@ def show_view(schedule_id: str) -> None:
                                    default=week, format_func=view.day_name)
         st.html(view.day_table(box.plant, day, schedule, previous))
     elif state.view == "changes":
+        show_options(schedule_id, busy)
         moved = view.changes(schedule, previous)
+        since = "הסידור שאושר" if old_id in box.approved_before else "הגרסה הקודמת"
         if moved:
             count = "שיבוץ אחד" if len(moved) == 1 else f"{len(moved)} שיבוצים"
-            st.markdown(f"**מה השתנה לעומת הגרסה הקודמת:** {count}")
+            st.markdown(f"**מה השתנה לעומת {since}:** {count}")
             st.html(view.changes_table(box.plant, moved))
         else:
-            st.info("אין שינויים לעומת הגרסה הקודמת.")
+            st.info(f"אין שינויים לעומת {since}.")
     elif state.view == "full":
         st.html(LEGEND)
         st.html(view.schedule_table(box.plant, week, schedule, previous))
@@ -285,7 +329,7 @@ def show_schedule(busy: bool) -> None:
             st.info("עדיין אין סידור לשבוע הזה. אפשר לבקש מהעוזר לבנות אותו.")
         return
 
-    done = schedule_id in state.approved
+    done = box.approved.get(state.week) == schedule_id
     title, status = st.columns([3, 2], vertical_alignment="center")
     title.subheader(f"סידור עבודה {view.week_name(state.week)}", anchor=False)
     status.html(f'<div class="status"><span class="{"done" if done else ""}">'
@@ -298,7 +342,7 @@ def show_schedule(busy: bool) -> None:
         st.success("הסידור תקין: אין הפרות.", icon=":material/check_circle:")
     st.segmented_control("תצוגה", list(VIEWS), key="view", format_func=VIEWS.get, required=True,
                          label_visibility="collapsed")
-    show_view(schedule_id)
+    show_view(schedule_id, busy)
     approve, download = st.columns(2)
     approve.button("הסידור אושר ונשמר ✔" if done else "אשר סידור", type="primary",
                    on_click=approve_schedule, args=(schedule_id,), width="stretch",

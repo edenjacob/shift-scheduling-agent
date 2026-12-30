@@ -5,13 +5,14 @@ import inspect
 import io
 import json
 import shutil
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from agent.plant import DATA_DIR, SHIFTS, Assignment, load_plant, week_days
-from agent.solver import solve
+from agent.solver import find_options, solve
 from agent.validator import validate
 
 Result = dict[str, Any]
@@ -57,7 +58,8 @@ TOOL_SCHEMAS = [
     _schema(
         "solve_schedule",
         "Build the week's schedule, keeping the current one as much as possible. "
-        "Returns a schedule_id, or the requirements that cannot be covered.",
+        "Returns a schedule_id, or the requirements that cannot be covered. "
+        "When someone has to be replaced it also returns up to three options.",
         {"week_start": _WEEK}, ["week_start"],
     ),
     _schema(
@@ -82,6 +84,10 @@ class Toolbox:
         self.plant = load_plant(workspace)
         self.schedules: dict[str, tuple[str, list[Assignment]]] = {}  # id -> week, schedule
         self.current: dict[str, str] = {}  # week -> id of its latest schedule
+        self.approved: dict[str, str] = {}  # week -> id of the schedule the user approved
+        self.approved_before: set[str] = set()  # every id that was approved
+        self.compared: dict[str, str] = {}  # id -> id of the schedule it was built from
+        self.options: dict[str, list[str]] = {}  # id -> ids of all the options it belongs to
         self.pending: dict[str, AvailabilityChange] = {}
         self._requests = 0
         self._tools: dict[str, Callable[..., Result]] = {
@@ -128,6 +134,10 @@ class Toolbox:
                 "max_shifts_per_week": person.max_shifts,
                 "unavailable": {day: shifts for day, shifts in off.items() if shifts},
             })
+            if employee:
+                rows[-1]["swaps_last_12_months"] = self.swaps(employee_id)
+                if person.backup_skills:
+                    rows[-1]["only_if_no_other_way"] = sorted(person.backup_skills)
         return {"week_start": week_start, "employees": rows}
 
     def update_availability(self, employee: str, date: str, shift: str, available: bool) -> Result:
@@ -146,29 +156,46 @@ class Toolbox:
 
     def solve_schedule(self, week_start: str) -> Result:
         self._week(week_start)
-        existing = [a for i in self.current.values() for a in self.schedules[i][1]]
-        solution = solve(self.plant, week_start, existing)
+        # What the employees already know is the approved schedule, not a newer proposal
+        latest_id = self.current.get(week_start)
+        base_id = self.approved.get(week_start, latest_id)
+        base = self.schedules[base_id][1] if base_id else []
+        existing = [*base, *(a for week, i in self.current.items() if week != week_start
+                             for a in self.schedules[i][1])]
+        proposal = self.schedules[latest_id][1] if latest_id else []
+        solution = solve(self.plant, week_start, existing, proposal)
         if not solution.feasible:
             return {"status": "infeasible", "week_start": week_start, "missing": [
                 {"date": day, "shift": shift, "skill": skill, "people_short": count,
                  "could_be_asked_to_come": self._qualified_off(day, shift, skill)}
                 for (day, shift, skill), count in solution.missing.items()
             ], "note": "Everyone else with that skill already works that day or cannot help"}
-        previous_id = self.current.get(week_start)
-        previous = set(self.schedules[previous_id][1]) if previous_id else None
-        schedule_id = f"S{len(self.schedules) + 1}"
-        self.schedules[schedule_id] = (week_start, solution.schedule)
+        found = [solution.schedule]
+        if base_id:
+            found = find_options(self.plant, week_start, existing, solution.schedule)
+            found.sort(key=lambda s: self._disruption(base, s))
+        ids = []
+        for schedule in found:
+            ids.append(f"S{len(self.schedules) + 1}")
+            self.schedules[ids[-1]] = (week_start, schedule)
+            if base_id:
+                self.compared[ids[-1]] = base_id
+        schedule_id, schedule = ids[0], found[0]
         self.current[week_start] = schedule_id
+        # Every option is checked by the validator before the user can see it
+        ids = [i for i in ids if i == schedule_id or not self.violations(i)]
+        self.options.update(dict.fromkeys(ids, ids))
 
         table: Result = {}
-        for a in solution.schedule:
+        for a in schedule:
             team = table.setdefault(a.date, {}).setdefault(a.shift, {})
             team.setdefault(a.skill, []).append(self.label(a.employee_id))
         result = {"status": "solved", "schedule_id": schedule_id, "schedule": table}
-        if previous is not None:
-            new = set(solution.schedule)
-            result["changes"] = {"removed": self._rows(previous - new),
-                                 "added": self._rows(new - previous)}
+        if base_id:
+            old, new = set(base), set(schedule)
+            result["changes"] = {"removed": self._rows(old - new), "added": self._rows(new - old)}
+        if len(ids) > 1:
+            result["options"] = [{"option": n, **self.option(i)} for n, i in enumerate(ids, 1)]
         return result
 
     def validate_schedule(self, schedule_id: str) -> Result:
@@ -205,6 +232,12 @@ class Toolbox:
     def reject(self, request_id: str) -> Result:
         return {"status": "rejected_by_user", **self._describe(self._take(request_id))}
 
+    def open_with(self, week_start: str, schedule: list[Assignment]) -> None:
+        """Start from a schedule that was already built from the same data."""
+        schedule_id = f"S{len(self.schedules) + 1}"
+        self.schedules[schedule_id] = (week_start, schedule)
+        self.current[week_start] = schedule_id
+
     def describe(self, request_id: str) -> Result:
         return self._describe(self.pending[request_id])
 
@@ -212,11 +245,47 @@ class Toolbox:
         return self.validate_schedule(schedule_id)["violations"]
 
     def previous(self, schedule_id: str) -> str | None:
-        """Return the id of the version before this one, for the same week."""
-        week = self.schedules[schedule_id][0]
-        ids = [i for i, (w, _) in self.schedules.items() if w == week]
-        position = ids.index(schedule_id)
-        return ids[position - 1] if position else None
+        """Return the schedule this one was built from: the approved one, if there is one."""
+        return self.compared.get(schedule_id)
+
+    def swaps(self, employee_id: str) -> dict[str, int]:
+        person = self.plant.employees[employee_id]
+        return {"requested": person.swaps_requested, "helped_others": person.swaps_helped}
+
+    def option(self, schedule_id: str) -> Result:
+        """Describe who replaces whom, and what changes for each employee."""
+        schedule = self.schedules[schedule_id][1]
+        base = self.schedules[self.compared[schedule_id]][1]
+        old, new = set(base), set(schedule)
+        replacements = []
+        for left in sorted(old - new, key=lambda a: a[1:]):
+            if left[:3] in self.plant.available:
+                continue  # moved only to make room
+            for came in sorted(new - old):
+                if came[1:] == left[1:]:
+                    person = self.plant.employees[came.employee_id]
+                    replacements.append({
+                        "date": left.date, "shift": left.shift,
+                        "instead_of": self.label(left.employee_id),
+                        "employee": self.label(came.employee_id),
+                        "manager_as_operator": came.skill not in person.skills,
+                        "swaps_last_12_months": self.swaps(came.employee_id),
+                    })
+        shifts = [Counter(a.employee_id for a in s) for s in (old, new)]
+        nights = [Counter(a.employee_id for a in s if a.shift == "night") for s in (old, new)]
+        return {
+            "replacements": replacements,
+            "affected": [
+                {"employee": self.label(i), "shifts_before": shifts[0][i],
+                 "shifts_after": shifts[1][i], "nights_before": nights[0][i],
+                 "nights_after": nights[1][i]}
+                for i in sorted({a.employee_id for a in old ^ new})
+            ],
+        }
+
+    def choose(self, schedule_id: str) -> None:
+        """Show another option instead of the current one. Nothing is approved yet."""
+        self.current[self.schedules[schedule_id][0]] = schedule_id
 
     def schedule_csv(self, schedule_id: str) -> bytes:
         output = io.StringIO(newline="")
@@ -228,18 +297,27 @@ class Toolbox:
         return output.getvalue().encode("utf-8-sig")
 
     def save_schedule(self, schedule_id: str, folder: Path) -> Path:
-        """Save a schedule the user approved. An invalid schedule is refused."""
+        """Save a schedule the user approved. Later changes are measured from it."""
         if self.violations(schedule_id):
             raise ValueError("A schedule with violations cannot be approved")
         folder.mkdir(parents=True, exist_ok=True)
         path = folder / f"schedule_{self.schedules[schedule_id][0]}.csv"
         path.write_bytes(self.schedule_csv(schedule_id))
+        self.approved[self.schedules[schedule_id][0]] = schedule_id
+        self.approved_before.add(schedule_id)
         return path
 
     # Helpers
 
     def label(self, employee_id: str) -> str:
         return f"{self.plant.employees[employee_id].name} ({employee_id})"
+
+    def _disruption(self, base: list[Assignment], schedule: list[Assignment]) -> tuple[int, ...]:
+        """Sort options: managers as operators last, then by people and by changes."""
+        moved = set(base) ^ set(schedule)
+        backups = sum(a.skill not in self.plant.employees[a.employee_id].skills
+                      for a in set(schedule) - set(base))
+        return backups, len({a.employee_id for a in moved}), len(moved)
 
     def _find(self, employee: str) -> str:
         """Match an id, a full name or one word of a name."""

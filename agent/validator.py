@@ -32,7 +32,7 @@ def validate(
         if a.date not in days:
             report("outside_week", a)
             continue
-        if a.skill not in employee.skills:
+        if a.skill not in employee.skills | employee.backup_skills:
             report("missing_skill", a)
         if (a.employee_id, a.date, a.shift) not in plant.available:
             report("not_available", a)

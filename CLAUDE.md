@@ -33,7 +33,14 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 2. Employees work only in roles they are qualified for, and only when they are available.
 3. At most one shift a day, and never more than `max_shifts_per_week`.
 4. No morning shift right after a night shift, also between weeks.
-5. When a schedule already exists, change it as little as possible.
+5. When a schedule already exists, change it as little as possible. The approved schedule is the
+   baseline. Before anything is approved, the latest one is.
+6. Then share night shifts fairly inside each role, among the people who can work nights.
+7. A shift manager may work as an operator only when there is no other way (`backup_skills`).
+   An operator never replaces a manager.
+
+When someone has to be replaced, `solve_schedule` returns up to three valid options. The swap
+history is shown to the manager and never affects the order.
 
 ## Conventions
 - Type hints on every function. Short comments, only where the code is not obvious.
@@ -77,6 +84,10 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 - A model that retyped the schedule got names wrong. Show the schedule in a table from the data.
 - A model translated a Hebrew name to English and the tool did not find it. The tool description
   now asks for the name exactly as the user wrote it.
+- Several schedules can be equally good, and another solver version may pick another one. Keep
+  `highspy` pinned. After a change to the solver or the data, check that the examples still fit.
+- On a slow computer the solver reached its time limit and the app did not open. The first
+  schedule is now built once and kept.
 - A model described a change without making it. Check the log to see which tools really ran.
 
 ## Git

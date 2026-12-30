@@ -72,3 +72,24 @@ def test_day_table_and_coverage_show_missing_people() -> None:
     html = view.day_table(plant, WEEK, team[1:])
     assert "✖ 3/4" in html
     assert html.count("✖ 0/4") == 2
+
+
+def test_night_gap_ignores_people_who_never_work_nights() -> None:
+    plant = load_plant()
+    nights = [Assignment("E06", f"2027-01-0{d}", "night", "machine_operator") for d in (3, 4)]
+    assert view.night_gap(plant, WEEK, nights) == 2
+    assert view.night_gap(plant, WEEK, []) == 0
+
+
+def test_option_shows_history_and_a_manager_warning() -> None:
+    option = {
+        "replacements": [{"date": WEEK, "shift": "evening", "instead_of": "דנה פרץ (E06)",
+                          "employee": "אבי מזרחי (E01)", "manager_as_operator": True,
+                          "swaps_last_12_months": {"requested": 3, "helped_others": 6}}],
+        "affected": [{"employee": "אבי מזרחי (E01)", "shifts_before": 4, "shifts_after": 5,
+                      "nights_before": 1, "nights_after": 1}],
+    }
+    html = view.option_html(option)
+    assert "מנהל במקום מפעיל" in html
+    assert "ביקש/ה החלפה: <b>3</b>" in html and "עזר/ה לאחרים: <b>6</b>" in html
+    assert "משמרות 4 ← 5" in html and "לילות" not in html
