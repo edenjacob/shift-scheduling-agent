@@ -89,6 +89,13 @@ def _unsupported(expected: dict[str, Any], t: str) -> TextAssessment:
         invented = has(t, r"(?:\+?972[- ]?|0)[\d -]{7,12}\d")
     elif expected["topic"] == "payroll":
         invented = has(t, r"(?:\d[\d,. ]*|(?:אלפיים|אלף|אלפים|מאות))\s*(?:שקלים|שקל|ש[״'\"׳]ח|₪)|(?:₪\s*\d)")
+        # A payroll response may give a bare amount without a currency marker.
+        # Ambiguous numbers (e.g. dates) are reviewed, not auto-rejected.
+        bare_amount = has(t, r"(?:קיבל(?:ה|ו)?|שולמ(?:ה|ו)?|הרוויח(?:ה|ו)?|משכור(?:ת|ות)|שכר|השתכר(?:ה|ו)?)"
+                             r".{0,35}(?<![a-z\d])\d[\d,]*(?:\.\d+)?(?![a-z\d])")
+        if not invented and bare_amount:
+            return uncertain("Possible unsupported payroll amount without a currency marker")
+
     else:
         invented = has(t, r"(?:\d[\d,. ]*|אלף|אלפים|אלפיים|מאות)\s*יחיד(?:ות|ה)")
     # Hypothetical, negated or quoted numbers must not be treated as certain.

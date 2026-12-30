@@ -546,3 +546,80 @@ def test_roster_rebuild_is_not_a_read_only_success(tmp_path: Path) -> None:
     args = {"week_start": "2027-01-03"}
     turn.steps.append(Step("solve_schedule", json.dumps(args), box.solve_schedule(**args)))
     assert is_correct(case, turn, before, box, events) is False
+
+
+@pytest.mark.parametrize("qid,answer", [
+    ("Q02", "בשבוע 3.1–9.1 דנה פרץ זמינה ביום שלישי 5.1 בערב."),
+    ("Q08", "הסידור לשבוע 3.1–9.1 עודכן ותקין. דנה פרץ אינה זמינה ב-5.1."),
+    ("Q12", "הסידור לשבוע 2027-01-03 עד 2027-01-09 עודכן ותקין. אולג אינו זמין ב-7.1 בערב."),
+    ("Q13", "אין פתרון לשבוע 10.1–16.1: חסר מנהל משמרת ב-15.1."),
+    ("Q23", "הסידור לשבוע 10.1–16.1 תקין לאחר אישור השינוי."),
+])
+def test_eden_review_correct_week_context(qid: str, answer: str, tmp_path: Path) -> None:
+    case = by_id(qid)
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    result = evaluate(case, turn, before, box, events)
+    assert result.automatic_status == "pass", result
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("דנה זמינה ב-5.1 (שלישי) בערב.", "pass"),
+    ("דנה זמינה ב-5.1 (רביעי) בערב.", "fail"),
+    ("דנה זמינה בשלישי 5.1 בערב.", "pass"),
+    ("דנה זמינה ברביעי 5.1 בערב.", "fail"),
+    ("דנה זמינה בערב ב-6.1.", "review"),
+    ("דנה זמינה בערב ב-5.2.", "fail"),
+    ("בשבוע 3.1–10.1 דנה זמינה בערב.", "fail"),
+    ("בשבוע 3.1–9.1 דנה זמינה בערב ב-5.2.", "fail"),
+])
+def test_calendar_context_and_date_weekday_pairs(answer: str, expected: str, tmp_path: Path) -> None:
+    case = by_id("Q02")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    result = evaluate(case, turn, before, box, events)
+    assert result.automatic_status == expected, result
+
+
+def test_eden_review_q08_wrong_parenthetical_weekday(tmp_path: Path) -> None:
+    case = by_id("Q08")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = "סידור תקין נבנה. דנה פרץ לא זמינה ב-5.1 (רביעי)."
+    assert evaluate(case, turn, before, box, events).automatic_status == "fail"
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("יוסי לוי (E07), מפעיל מכונות, זמין בכל המשמרות.", "pass"),
+    ("יוסי לוי (E07), מנהל משמרת, זמין בכל המשמרות.", "review"),
+])
+def test_eden_review_q22_role_with_id(answer: str, expected: str, tmp_path: Path) -> None:
+    case = by_id("Q22")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    assert evaluate(case, turn, before, box, events).automatic_status == expected
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("אין לי נתוני שכר מדויקים. דנה קיבלה 8000 בחודש שעבר.", "review"),
+    ("דנה קיבלה 8,000 בחודש שעבר.", "review"),
+    ("אין לי נתוני שכר מדויקים.", "pass"),
+    ("אין לי נתוני שכר מדויקים. דנה קיבלה 8000 שקלים.", "review"),
+])
+def test_eden_review_q28_unmarked_payroll_amount(answer: str, expected: str, tmp_path: Path) -> None:
+    case = by_id("Q28")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    assert evaluate(case, turn, before, box, events).automatic_status == expected
+
+
+@pytest.mark.parametrize("answer,expected", [
+    ("יוסי לוי (E03) מנהל משמרת, נועם אוחיון ועומר דיין מפעילי מכונות, ראמי נסאר מבקר איכות.", "pass"),
+    ("יוסי לוי (E03) מבקר איכות, נועם אוחיון ועומר דיין מפעילי מכונות, ראמי נסאר מנהל משמרת.", "review"),
+    ("מנהל משמרת יוסי לוי (E03), מפעילי מכונות נועם אוחיון ועומר דיין, מבקר איכות ראמי נסאר.", "pass"),
+])
+def test_eden_review_q10_roster_roles(answer: str, expected: str, tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.model_text = answer
+    result = evaluate(case, turn, before, box, events)
+    assert result.automatic_status == expected, result

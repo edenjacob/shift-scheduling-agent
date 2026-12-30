@@ -83,18 +83,47 @@ def _list_residue(text: str, box: Toolbox) -> str:
     return " ".join(w for w in text.split() if w not in allowed)
 
 
-def _roster(text: str, e: dict[str, Any], box: Toolbox) -> TextAssessment:
+
+ROLE_PATTERNS = {
+    "shift_manager": r"(?<![א-ת])(?:[כוהב])?(?:מנהל(?:ת|י|ות)?|ניהול)\s+(?:ה)?משמר(?:ת|ות)(?![א-ת])",
+    "machine_operator": r"(?<![א-ת])(?:[כוהב])?(?:מפעיל(?:ת|י|ות)?|הפעלת)\s+(?:ה)?מכונ(?:ה|ות)(?![א-ת])",
+    "quality_inspector": r"(?<![א-ת])(?:[כוהב])?(?:מבקר(?:ת|י|ות)?|בקר(?:ת|י|ות)?)\s+(?:ה)?איכות(?![א-ת])",
+}
+
+
+def _roles(text: str) -> set[str]:
+    return {role for role, pattern in ROLE_PATTERNS.items() if has(text, pattern)}
+
+
+def _roster_roles(text: str, e: dict[str, Any], before: Snapshot, box: Toolbox) -> TextAssessment:
+    """Only auto-pass role labels that can be associated to actual baseline assignments."""
+    if not _roles(text):
+        return accepted("No explicit roster role labels")
+    sid = before.current.get(e["week_start"])
+    assigned = {a.employee_id: a.skill for a in before.schedules.get(sid, ("", ()))[1]
+                if a.date == e["date"] and a.shift == e["shift"]}
+    for segment in re.split(r"[,;.!?]", text):
+        roles = _roles(segment)
+        if not roles:
+            continue
+        members = people_in(segment, box)
+        if not members or len(roles) != 1 or any(assigned.get(i) not in roles for i in members):
+            return uncertain("Roster role labels cannot be matched to the actual shift assignments")
+    return accepted("Roster role labels match the baseline assignments")
+
+
+def _roster(text: str, e: dict[str, Any], before: Snapshot, box: Toolbox) -> TextAssessment:
     expected = set(e["employee_ids"])
     found = people_in(text, box)
     if found - expected - ({"E07"} if "E03" in expected and "E03" in found else set()):
         return rejected("Roster mentions an employee outside the requested shift")
-    if has(text, r"\be07\b|יוסי(?: לוי)?.{0,20}מפעיל מכונ"):
+    if has(text, r"\be07\b"):
         return rejected("Wrong employee with the duplicate name")
     if found != expected:
         return uncertain("Roster incomplete or duplicate name not disambiguated")
     if _list_residue(text, box):
         return uncertain("Roster contains additional wording or unrecognized names")
-    return accepted("Every listed employee matches the frozen shift")
+    return _roster_roles(text, e, before, box)
 
 
 def _unavailability_list(text: str, e: dict[str, Any], box: Toolbox) -> TextAssessment:
@@ -162,7 +191,99 @@ def _replacement_candidates(turn: Turn, before: Snapshot, box: Toolbox, target: 
     return candidates
 
 
+def _date_assessment(case: dict[str, Any], text: str,
+                     changes: list[dict[str, Any]], box: Toolbox) -> TextAssessment:
+    """Distinguish a week label from an assertion about an individual date."""
+    e = case["expected"]
+    kind = e["kind"]
+    days = {v["date"] for v in e.get("changes", [])}
+    days |= {v["date"] for v in e.get("facts", {}).get("availability", [])}
+    days |= {e[k] for k in ("date",) if k in e}
+    days |= {e[k]["date"] for k in ("previous_assignment", "current_assignment", "proposed_assignment",
+                                   "missing") if k in e}
+    days |= {r["date"] for r in changes if "date" in r}
+    if kind == "out_of_range":
+        days |= {d for d, _, _ in box.plant.required}
+        days |= mentioned_dates(normalize(case["question"]))
+    week = set()
+    start = e.get("week_start")
+    if start:
+        week = {(date.fromisoformat(start) + timedelta(days=i)).isoformat() for i in range(7)}
+    days = days or week
+
+    matches = list(re.finditer(DATE_PATTERN, text))
+    weekday = "|".join(WEEKDAYS)
+    for m in matches:
+        stated = mentioned_dates(m.group())
+        if "invalid-date" in stated:
+            return rejected("Answer includes an invalid calendar date")
+        actual = next(iter(stated))
+        # Recognize both orders, including bare weekdays in parentheses.
+        preceding = re.search(rf"(?<![א-ת])(?:[בל])?({weekday})\s*(?:[,(:]\s*|[הב]-?\s*)?$",
+                              text[:m.start()])
+        following = re.match(rf"(?:\s*[(,]\s*|\s+)(?:יום\s+)?({weekday})(?![א-ת])",
+                             text[m.end():])
+        for nearby in (preceding, following):
+            if nearby and nearby.group(1) != WEEKDAYS[date.fromisoformat(actual).weekday()]:
+                return rejected("Weekday contradicts its stated calendar date")
+
+    # Strip only clearly labeled, exact week bounds (or week-start labels).
+    # Never accept an arbitrary date solely because it falls inside the week.
+    covered: set[int] = set()
+    context = re.compile(r"(?<![א-ת])(?:[בלמ]?)שבוע(?:\s+(?:הראשון|השני|של|המתחיל))?\s*(?:של|בין|מ|ב-?|:)?\s*$")
+    for i, m in enumerate(matches):
+        if not week:
+            break
+        prefix = text[max(0, m.start()-50):m.start()]
+        label = context.search(prefix)
+        if not label:
+            continue
+        first = next(iter(mentioned_dates(m.group())))
+        if i + 1 < len(matches):
+            following = matches[i+1]
+            if re.fullmatch(r"\s*(?:-|עד|עד ל-?)\s*", text[m.end():following.start()]):
+                last = next(iter(mentioned_dates(following.group())))
+                if first != start or last != max(week):
+                    return rejected("Stated week range contradicts the requested week")
+                covered.update((i, i+1))
+                continue
+        if first == start:
+            covered.add(i)
+
+    stated = {d for i, m in enumerate(matches) if i not in covered
+              for d in mentioned_dates(m.group())}
+    extra = stated - days
+    if days and extra - week:
+        return rejected("Answer gives an incorrect or unrelated explicit date")
+    weekdays = {WEEKDAYS[date.fromisoformat(d).weekday()] for d in days}
+    given = {d for d in WEEKDAYS if has(text, rf"(?<![א-ת])(?:יום\s+|ביום\s+){d}(?![א-ת])")}
+    if weekdays and given - weekdays:
+        # An explicit incorrect day for a requested individual event is a
+        # contradiction; a contextual weekday in a valid weekly label is not.
+        if not covered:
+            return rejected("Answer names an incorrect weekday")
+        return uncertain("Verify whether the extra weekday describes the week or the event")
+    if days and extra:
+        return uncertain("Extra date falls inside the week; verify its relation to the requested event")
+    return accepted("Date and weekday facts are consistent")
+
+
 def assess_facts(case: dict[str, Any], turn: Turn, before: Snapshot, box: Toolbox) -> TextAssessment:
+    """Combine calendar and content evidence without hiding definite contradictions."""
+    if case["expected"]["kind"] == "unknown_employee":
+        return _assess_content(case, turn, before, box)
+    dates = _date_assessment(case, normalize(turn.model_text), _changed_assignments(turn), box)
+    content = _assess_content(case, turn, before, box)
+    if dates.status == "fail":
+        return dates
+    if content.status == "fail":
+        return content
+    if dates.status == "review":
+        return dates
+    return content
+
+
+def _assess_content(case: dict[str, Any], turn: Turn, before: Snapshot, box: Toolbox) -> TextAssessment:
     e = case["expected"]
     t = normalize(turn.model_text)
     kind = e["kind"]
@@ -177,35 +298,9 @@ def assess_facts(case: dict[str, Any], turn: Turn, before: Snapshot, box: Toolbo
             if label_id not in box.plant.employees or box.plant.employees[label_id].name != person.name:
                 return rejected("Employee name and ID contradict each other")
 
-    # Restrict explicit dates/days to the facts requested or genuinely affected.
     changes = _changed_assignments(turn)
-    days = {v["date"] for v in e.get("changes", [])}
-    days |= {v["date"] for v in e.get("facts", {}).get("availability", [])}
-    days |= {e[k] for k in ("date",) if k in e}
-    days |= {e[k]["date"] for k in ("previous_assignment", "current_assignment", "proposed_assignment",
-                                   "missing") if k in e}
-    days |= {r["date"] for r in changes if "date" in r}
-    if kind == "out_of_range":
-        days |= {d for d, _, _ in box.plant.required}
-        days |= mentioned_dates(normalize(case["question"]))
-    if not days and e.get("week_start"):
-        start = date.fromisoformat(e["week_start"])
-        days = {(start + timedelta(days=i)).isoformat() for i in range(7)}
-    stated = mentioned_dates(t)
-    if days and stated - days:
-        return rejected("Answer gives an incorrect or unrelated explicit date")
-    weekdays = {WEEKDAYS[date.fromisoformat(d).weekday()] for d in days}
-    given = {d for d in WEEKDAYS if has(t, rf"(?<![א-ת])(?:יום\s+|ביום\s+){d}(?![א-ת])")}
-    if weekdays and given - weekdays:
-        return rejected("Answer names an incorrect weekday")
-    # A date and its adjacent weekday must agree, not merely belong to the week.
-    for m in re.finditer(r"(?:ביום |יום )(" + "|".join(WEEKDAYS) + r")\s+(?:ה-?)?(" + DATE_PATTERN + r")", t):
-        adjacent = mentioned_dates(m.group(2))
-        if any(d == "invalid-date" or WEEKDAYS[date.fromisoformat(d).weekday()] != m.group(1) for d in adjacent):
-            return rejected("Weekday contradicts its stated calendar date")
-
     if kind == "schedule_lookup":
-        return _roster(t, e, box)
+        return _roster(t, e, before, box)
     if kind == "availability_and_infeasible":
         return _unavailability_list(t, e, box)
     if kind in ("lookup", "no_op", "rest_rule"):
@@ -219,6 +314,8 @@ def assess_facts(case: dict[str, Any], turn: Turn, before: Snapshot, box: Toolbo
                 and has(t, r"^[א-ת]+ [א-ת]+ (?:זמי[נן]|פנו|יכול|אינו|אינה|לא זמי[נן])")
                 and not has(t, r"^(?:כן|לא|הוא|היא|אין|בכל|לפי|כבר|העובד|העובדת|אותו|אותה)")):
             return uncertain("Unrecognized possible employee name in answer")
+        if kind == "lookup" and _roles(t) - set(box.plant.employees[employee].skills):
+            return uncertain("Answer attributes a role not supported by the employee data")
         slots = e.get("facts", {}).get("availability", [])
         if kind == "no_op":
             slots = [{"shift": s} for r in e["changes"] for s in r["shifts"]]
