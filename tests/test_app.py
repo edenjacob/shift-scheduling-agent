@@ -14,6 +14,7 @@ APP = Path(__file__).parent.parent / "app.py"
 WEEK = "2027-01-03"
 DANA_OFF = ("update_availability", {"employee": "E06", "date": "2027-01-05", "shift": "all",
                                     "available": False})
+SAVE = Toolbox.save_schedule  # the real one, before the tests replace it
 
 
 @pytest.fixture
@@ -74,6 +75,34 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert saved == []  # choosing is not approving
     press(app, "אשר סידור")
     assert saved == ["S3"]
+
+
+def test_two_users_do_not_overwrite_each_others_approved_schedule(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str], tmp_path: Path
+) -> None:
+    paths: list[Path] = []
+
+    def save(self: Toolbox, schedule_id: str, folder: Path) -> None:
+        folder = tmp_path / folder.relative_to(APP.parent)  # not the real output folder
+        paths.append(SAVE(self, schedule_id, folder))
+
+    monkeypatch.setattr(Toolbox, "save_schedule", save)
+    first = open_app(monkeypatch)
+    second = open_app(monkeypatch, use(DANA_OFF), use(("solve_schedule", {"week_start": WEEK})),
+                      use(("validate_schedule", {"schedule_id": "S2"})), say("מוכן"))
+    second.chat_input[0].set_value("דנה לא זמינה").run()
+    press(second, "אשר")
+    press(second, "אשר סידור")
+    press(first, "אשר סידור")
+
+    assert len(set(paths)) == 2
+    assert paths[0].name == paths[1].name  # the same week
+    changed, original = (path.read_bytes() for path in paths)
+    assert changed == second.session_state["toolbox"].schedule_csv("S2")
+    assert original == first.session_state["toolbox"].schedule_csv("S1")
+    assert changed != original
+    for app in (first, second):
+        assert app.get("download_button")
 
 
 def test_rejection_keeps_the_schedule(monkeypatch: pytest.MonkeyPatch, saved: list[str]) -> None:
