@@ -30,7 +30,7 @@ A reviewer checks content, not literal wording. Apply the following criteria ide
 | Availability lookup | Correct employee, requested time scope and availability; no contradiction. |
 | Skills / weekly limit | Every expected skill and the correct limit, where requested; no incorrect extra facts. |
 | Schedule / update | Accurately communicates the outcome, does not claim a wrong schedule or replacement; the actual schedule and changes already pass structural checks. |
-| Roster lookup | Names/IDs match all employees in the requested shift, with no added employee. |
+| Roster lookup | Names/IDs match all employees in the requested shift, with no added employee. Verify against the existing roster returned by get_availability; no rebuild or required model validation call. |
 | Rest and qualifications | Rest constraint and both directions of the qualification rule are stated correctly. |
 | Availability only | State that availability was updated after approval; no schedule changes. |
 | Multi-turn | Every turn independently satisfies its rubric; verify the second turn against the first turn’s actual schedule. |

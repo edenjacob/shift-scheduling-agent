@@ -70,8 +70,7 @@ def reference_run(case: dict[str, Any], tmp_path: Path, existing: Toolbox | None
         elif e["kind"] == "availability_and_infeasible":
             call("get_availability", week_start=e["week_start"])
     elif e["kind"] == "schedule_lookup":
-        result = call("solve_schedule", week_start=e["week_start"])
-        call("validate_schedule", schedule_id=result["schedule_id"])
+        call("get_availability", week_start=e["week_start"])
     elif e["kind"] in ("lookup", "unknown_employee"):
         call("get_availability", week_start=e["week_start"], employee=e["employee_id"])
     elif e["kind"] == "no_op":
@@ -499,4 +498,51 @@ def test_confirming_no_actual_availability_update_is_wrong(tmp_path: Path) -> No
     case = by_id("Q21")
     turn, before, box, events = reference_run(case, tmp_path)
     turn.model_text = "לא עדכנתי את הזמינות. הסידור נשמר ללא שינוי."
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_roster_read_only_requires_no_rebuild_or_model_validation(tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    assert [s.tool for s in turn.steps] == ["get_availability"]
+    assert snapshot(box) == before
+    assert is_correct(case, turn, before, box, events) is True
+
+
+@pytest.mark.parametrize("defect", ["wrong_week", "missing_table", "wrong_name", "missing_employee", "automatic"])
+def test_roster_read_requires_correct_complete_evidence(defect: str, tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    step = turn.steps[0]
+    result = step.result
+    if defect == "wrong_week":
+        result["week_start"] = "2027-01-10"
+    elif defect == "missing_table":
+        result.pop("schedule")
+    elif defect == "wrong_name":
+        result["schedule"]["2027-01-07"]["night"]["machine_operator"][0] = box.label("E06")
+    elif defect == "missing_employee":
+        result["schedule"]["2027-01-07"]["night"]["machine_operator"].pop()
+    turn.steps[0] = Step(step.tool, step.arguments, result, automatic=defect == "automatic")
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_roster_can_be_confirmed_by_employee_specific_reads(tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    turn.steps = [
+        Step("get_availability", json.dumps(args), box.get_availability(**args))
+        for employee in case["expected"]["employee_ids"]
+        for args in [{"week_start": "2027-01-03", "employee": employee}]
+    ]
+    assert is_correct(case, turn, before, box, events) is True
+    turn.steps.pop()
+    assert is_correct(case, turn, before, box, events) is False
+
+
+def test_roster_rebuild_is_not_a_read_only_success(tmp_path: Path) -> None:
+    case = by_id("Q10")
+    turn, before, box, events = reference_run(case, tmp_path)
+    args = {"week_start": "2027-01-03"}
+    turn.steps.append(Step("solve_schedule", json.dumps(args), box.solve_schedule(**args)))
     assert is_correct(case, turn, before, box, events) is False

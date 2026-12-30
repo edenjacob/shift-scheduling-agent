@@ -49,6 +49,49 @@ def _arguments(step: Any) -> dict[str, Any]:
     return json.loads(step.arguments or "{}")
 
 
+
+def _has_roster_evidence(steps: list[Any], expected: dict[str, Any],
+                         before: Snapshot, box: Toolbox) -> bool:
+    """Check the actual read-only tool results against the frozen starting roster."""
+    week, day, shift = expected["week_start"], expected["date"], expected["shift"]
+    sid = before.current.get(week)
+    if not sid or sid not in before.schedules:
+        return False
+    rows = [a for a in before.schedules[sid][1] if a.date == day and a.shift == shift]
+    expected_ids = set(expected["employee_ids"])
+    if {a.employee_id for a in rows} != expected_ids or len(rows) != len(expected_ids):
+        return False
+    team: dict[str, list[str]] = {}
+    for a in rows:
+        team.setdefault(a.skill, []).append(box.label(a.employee_id))
+    expected_team = {role: sorted(labels) for role, labels in team.items()}
+    confirmed = set()
+    for step in steps:
+        if (step.tool != "get_availability" or step.result.get("error")
+                or step.result.get("week_start") != week or _arguments(step).get("week_start") != week):
+            continue
+        table = step.result.get("schedule")
+        if isinstance(table, dict):
+            day_table = table.get(day)
+            returned = day_table.get(shift) if isinstance(day_table, dict) else None
+            if (isinstance(returned, dict) and all(
+                isinstance(labels, list) and all(isinstance(label, str) for label in labels)
+                for labels in returned.values()
+            ) and {role: sorted(labels) for role, labels in returned.items()} == expected_team):
+                return True
+        # Employee-specific reads expose the dates/shifts in a 'works' field.
+        # Every one of the four roster members must be independently confirmed.
+        for row in step.result.get("employees", []):
+            label = row.get("employee")
+            works = row.get("works")
+            if not isinstance(works, dict) or works.get(day) != shift:
+                continue
+            confirmed.update(i for i in expected_ids if label == box.label(i))
+            if label not in {box.label(i) for i in expected_ids}:
+                return False
+    return confirmed == expected_ids
+
+
 def check_structure(case: dict[str, Any], turn: Turn, before: Snapshot, box: Toolbox,
           approvals: list[ApprovalEvent]) -> list[str]:
     """Check non-linguistic criteria; any failure is final."""
@@ -171,19 +214,17 @@ def check_structure(case: dict[str, Any], turn: Turn, before: Snapshot, box: Too
                 if before.schedules != after.schedules or before.current != after.current:
                     errors.append("Created or changed a schedule despite infeasibility")
     elif kind == "schedule_lookup":
-        # No read-schedule tool exists. The model can retrieve the current
-        # schedule via solve_schedule, but must preserve all assignments.
-        if not any(s.tool == "solve_schedule" and s.result.get("status") == "solved"
-                   and _arguments(s).get("week_start") == week for s in steps):
-            errors.append("No tool evidence for the requested schedule")
-        if any(w != week for i, (w, _) in after.schedules.items() if i not in before.schedules):
-            errors.append("Unexpected schedule for another week")
+        # Reading an existing schedule must never rebuild or modify it.
+        if not _has_roster_evidence(steps, e, before, box):
+            errors.append("No complete and correct get_availability evidence for the requested shift")
+        if any(s.tool == "solve_schedule" for s in steps):
+            errors.append("Unnecessary schedule rebuild for a read-only question")
+        if before.schedules != after.schedules or before.current != after.current:
+            errors.append("Read-only question changed the existing schedule")
         sid = after.current.get(week)
         if not sid or not box.validate_schedule(sid)["valid"]:
             errors.append("Current schedule is invalid")
-        elif not any(s.tool == "validate_schedule" and s.result.get("schedule_id") == sid
-                     and s.result.get("valid") is True for s in steps):
-            errors.append("Model did not validate the retrieved schedule")
+        # Independent evaluator validation above is not a required model tool call.
     elif before.schedules != after.schedules or before.current != after.current:
         errors.append("Unexpected schedule creation or change")
 
