@@ -8,11 +8,12 @@ fictional plastics plant, and updates it when something changes. One agent, one 
 Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 
 ## Structure
-- `agent/`: configuration, tools, the agent loop, and `view.py` (Hebrew text and the table)
+- `agent/`: configuration, tools, the agent loop, `view.py` (Hebrew text and the tables) and
+  `shortage.py` (where a shortage can be handled, for the screen only)
 - `data/`: `generate.py` (fixed seed) and the CSV files
 - `evaluation/`: questions, success rule and results of every run
 - `tests/`: automated tests
-- `app.py`: Streamlit interface
+- `app.py`: Streamlit interface, with its design in `style.css`
 
 `evaluation/` does not exist yet. Create it when it is needed.
 
@@ -31,6 +32,11 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 8. `get_availability` also returns the current schedule, so a question never needs a new one. A
    rebuild that gives the same approved schedule keeps it approved.
 9. "Only update the availability" does not build a schedule. Any other change does.
+10. A week without a schedule is built when the manager opens it, without the model. If it cannot be
+    covered, the screen shows where the shortage can be handled and who could be asked. The
+    manager approves who agreed to come, and only then the week is built.
+11. The same schedule has three tables: by shift, by employee (coloured by shift) and by role
+    (coloured by the role in each shift). A partial schedule is never shown.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

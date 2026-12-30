@@ -17,14 +17,24 @@ def test_changes_of_one_day_become_one_line() -> None:
     assert "כל היום" in view.change_texts([{**change, "shifts": ["morning", "evening", "night"]}])[0]
 
 
-def test_table_marks_only_what_changed() -> None:
+def test_tables_mark_only_what_changed() -> None:
     kept = Assignment("E06", WEEK, "night", "machine_operator")
     old = Assignment("E07", WEEK, "evening", "machine_operator")
     new = Assignment("E08", WEEK, "evening", "machine_operator")
-    html = view.schedule_table(load_plant(), WEEK, [kept, new], [kept, old])
-    assert html.count('machine_operator new"') == 1
-    assert html.count('class="gone"') == 1
-    assert "new" not in view.schedule_table(load_plant(), WEEK, [kept, new])
+    plant = load_plant()
+    html = view.shift_table(plant, WEEK, [kept, new], [kept, old])
+    assert html.count('p-E08 new"') == 1 and html.count(' new"') == 1
+    assert "במקום יוסי לוי E07" in html
+    for by_role in (False, True):
+        html = view.people_table(plant, WEEK, [kept, new], [kept, old], by_role=by_role)
+        assert html.count('evening new"') == 1 and html.count(' new"') == 1
+        assert ' new"' not in view.people_table(plant, WEEK, [kept, new], by_role=by_role)
+
+
+def test_who_agreed_to_come_is_marked() -> None:
+    came = Assignment("E01", WEEK, "night", "shift_manager")
+    html = view.shift_table(load_plant(), WEEK, [came], agreed={came[:3]})
+    assert "הסכמה להגיע" in html
 
 
 def test_every_rule_has_a_hebrew_name() -> None:
@@ -33,23 +43,24 @@ def test_every_rule_has_a_hebrew_name() -> None:
         assert "דנה פרץ" in view.violation_text(load_plant(), {**violation, "rule": rule})
 
 
-def test_week_table_groups_people_and_marks_a_second_role() -> None:
+def test_people_table_shows_the_role_of_each_shift() -> None:
     schedule = [Assignment("E14", WEEK, "evening", "quality_inspector"),
-                Assignment("E06", WEEK, "night", "machine_operator")]
-    html = view.week_table(load_plant(), WEEK, schedule)
-    assert html.count('class="group"') == 3
-    assert html.count('class="name"') == 20
-    assert html.count("<small>מבקר איכות</small>") == 1  # only for the employee outside the group
-    assert html.count("לילה") == 1
+                Assignment("E14", "2027-01-04", "night", "machine_operator")]
+    for by_role in (False, True):
+        html = view.people_table(load_plant(), WEEK, schedule, by_role=by_role)
+        assert html.count('class="group"') == 3
+        assert html.count('<tr class="p-') == 20
+        assert 'class="work quality_inspector evening"' in html
+        assert 'class="work machine_operator night"' in html
+        assert "2 מתוך" in html and '<td class="hours">16</td>' in html
 
 
-def test_week_table_filters_by_role_and_name() -> None:
-    plant = load_plant()
-    html = view.week_table(plant, WEEK, [], skill="quality_inspector")
-    assert html.count('class="name"') == 7  # five inspectors and two with a second skill
-    html = view.week_table(plant, WEEK, [], search=" יוסי ")
-    assert html.count('class="name"') == 2
-    assert "לא נמצאו" in view.week_table(plant, WEEK, [], search="אין כזה")
+def test_employee_card_sums_up_the_week() -> None:
+    schedule = [Assignment("E01", WEEK, "night", "shift_manager")]
+    card = view.employee_card(load_plant(), "E01", schedule)
+    assert "<b>1 מתוך 5</b>" in card and "ראשון לילה" in card
+    assert "רק כשאין ברירה: מפעיל מכונות" in card
+    assert "אין משמרות" in view.employee_card(load_plant(), "E02", schedule)
 
 
 def test_changes_pair_who_left_with_who_came() -> None:
@@ -61,7 +72,7 @@ def test_changes_pair_who_left_with_who_came() -> None:
     assert view.changes([kept, new], None) == []
 
 
-def test_day_table_and_coverage_show_missing_people() -> None:
+def test_coverage_counts_missing_people() -> None:
     plant = load_plant()
     team = [Assignment("E01", WEEK, "morning", "shift_manager"),
             Assignment("E06", WEEK, "morning", "machine_operator"),
@@ -69,16 +80,6 @@ def test_day_table_and_coverage_show_missing_people() -> None:
             Assignment("E16", WEEK, "morning", "quality_inspector")]
     assert view.coverage(plant, WEEK, team) == (1, 21, 4, 84)
     assert view.coverage(plant, WEEK, team[1:]) == (0, 21, 3, 84)
-    html = view.day_table(plant, WEEK, team[1:])
-    assert "✖ 3/4" in html
-    assert html.count("✖ 0/4") == 2
-
-
-def test_night_gap_ignores_people_who_never_work_nights() -> None:
-    plant = load_plant()
-    nights = [Assignment("E06", f"2027-01-0{d}", "night", "machine_operator") for d in (3, 4)]
-    assert view.night_gap(plant, WEEK, nights) == 2
-    assert view.night_gap(plant, WEEK, []) == 0
 
 
 def test_option_shows_history_and_a_manager_warning() -> None:
@@ -91,5 +92,7 @@ def test_option_shows_history_and_a_manager_warning() -> None:
     }
     html = view.option_html(option)
     assert "מנהל במקום מפעיל" in html
-    assert "ביקש/ה החלפה: <b>3</b>" in html and "עזר/ה לאחרים: <b>6</b>" in html
-    assert "משמרות 4 ← 5" in html and "לילות" not in html
+    assert "<dt>בקשות להחלפה</dt><dd>3</dd>" in html
+    assert "<dt>החלפות לטובת אחרים</dt><dd>6</dd>" in html
+    assert "<dt>עובדים שהסידור שלהם משתנה</dt><dd>1</dd>" in html
+    assert "מי יחליף את דנה פרץ ביום ראשון 3.1, משמרת ערב?" == view.options_title([option])

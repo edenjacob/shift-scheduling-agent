@@ -8,6 +8,7 @@ from streamlit.testing.v1 import AppTest
 
 import agent.loop
 import agent.solver
+import agent.tools
 from agent.tools import Toolbox
 
 APP = Path(__file__).parent.parent / "app.py"
@@ -44,11 +45,16 @@ def labels(app: AppTest) -> list[str]:
     return [b.label for b in app.button]
 
 
+def html(app: AppTest) -> str:
+    return "".join(h.value for h in app.get("html"))
+
+
 def test_opens_with_a_valid_schedule_and_examples(
     monkeypatch: pytest.MonkeyPatch, saved: list[str]
 ) -> None:
     app = open_app(monkeypatch, say("שלום"))
-    assert "אין הפרות" in app.success[0].value
+    assert "אין הפרות" in html(app)
+    assert "21/21" in html(app)
     assert 3 <= sum("2027" in label or "יוסי" in label for label in labels(app)) <= 5
     assert app.selectbox[0].options == ["big", "small"]
 
@@ -67,7 +73,8 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert app.session_state["toolbox"].current[WEEK] == "S2"
     assert "שירה מחליפה את דנה" in [m.value for m in app.markdown]
     assert "3 צעדים" in app.expander[0].label
-    assert app.session_state["view"] == "changes"
+    assert "מי יחליף את דנה פרץ ביום שלישי 5.1, משמרת ערב?" in [h.value for h in app.subheader]
+    assert "לעומת הגרסה הקודמת" in html(app) and "במקום דנה פרץ" in html(app)
     assert saved == []
     press(app, "בחירה באפשרות 2")
     assert app.session_state["toolbox"].current[WEEK] == "S3"
@@ -129,11 +136,13 @@ def test_every_view_opens_and_survives_a_closed_chat(
     monkeypatch: pytest.MonkeyPatch, saved: list[str]
 ) -> None:
     app = open_app(monkeypatch, say("שלום"))
-    for name in ("day", "changes", "full", "week"):
+    for name in ("people", "role", "shift"):
         app.session_state["view"] = name
         app.run()
         assert not app.exception
         assert app.session_state["view"] == name
+        table = next(h.value for h in app.get("html") if 'class="schedule' in h.value)
+        assert table.count('class="person ') + table.count('class="work ') == 84
     app.toggle(key="chat_open").set_value(False).run()
     assert not app.exception
     assert len(app.chat_input) == 0
@@ -148,6 +157,7 @@ def test_opens_even_when_the_solver_is_too_slow(
 
     st.cache_data.clear()
     monkeypatch.setattr(agent.solver, "solve", too_slow)
+    monkeypatch.setattr(agent.tools, "solve", too_slow)
     app = open_app(monkeypatch, say("שלום"))
     assert "עדיין אין סידור" in app.info[0].value
     st.cache_data.clear()
@@ -177,3 +187,40 @@ def test_outdated_schedule_is_marked_and_cannot_be_approved(
     assert not any("סידור מאושר" in h.value for h in app.get("html"))
     approve = next(b for b in app.button if b.label.startswith(("אשר סידור", "הסידור אושר")))
     assert approve.disabled
+
+
+def test_second_week_is_checked_at_once_and_the_shortage_can_be_solved(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, say("שלום"))
+    app.session_state["week"] = "2027-01-10"
+    app.run()
+    assert "חסר מנהל משמרת (1)" in app.error[0].value
+    assert "98.8%" in html(app)
+    assert "אשר סידור" not in labels(app)
+
+    press(app, "טיפול במשמרת ערב")
+    app.button(key="ask_E01").click().run()
+    box = app.session_state["toolbox"]
+    assert ("E01", "2027-01-15", "evening") not in box.plant.available
+    press(app, "ביטול")
+    assert ("E01", "2027-01-15", "evening") not in box.plant.available
+
+    app.button(key="ask_E01").click().run()
+    press(app, "אישור ובניית סידור")
+    box = app.session_state["toolbox"]
+    assert ("E01", "2027-01-15", "evening") in box.plant.available
+    assert box.violations(box.current["2027-01-10"]) == []
+    assert "הסכמה להגיע" in html(app) and not app.error
+    assert "מחכה לאישור" in app.session_state["history"][-1]["text"]
+    assert saved == []  # the schedule itself still waits for approval
+
+
+def test_shortage_cannot_be_changed_while_the_agent_waits(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, use(DANA_OFF), say("בסדר"))
+    app.chat_input[0].set_value("דנה לא זמינה").run()
+    app.session_state["week"] = "2027-01-10"
+    app.run()
+    assert all(b.disabled for b in app.button if b.label.startswith("טיפול במשמרת"))
