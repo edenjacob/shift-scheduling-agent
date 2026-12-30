@@ -41,15 +41,20 @@ STAFF = [
     ("ראמי נסאר", "quality_inspector", 5),
     ("יעל שחר", "quality_inspector", 3),
 ]
+# A manager may fill in for an operator when there is no other way, never the opposite
+BACKUP_SKILLS = {"shift_manager": "machine_operator"}
 # Shifts these employees can never work
 FIXED_LIMITS = {"E08": {"morning"}, "E13": {"night"}, "E20": {"night"}}
 
 Row = dict[str, str | int]
 
 
-def employees() -> list[Row]:
+def employees(seed: int = SEED) -> list[Row]:
+    rng = random.Random(seed)  # its own generator, so the availability does not depend on it
     return [
-        {"employee_id": f"E{i:02}", "name": name, "skills": skills, "max_shifts_per_week": limit}
+        {"employee_id": f"E{i:02}", "name": name, "skills": skills, "max_shifts_per_week": limit,
+         "backup_skills": BACKUP_SKILLS.get(skills, ""),
+         "swaps_requested_12m": rng.randrange(8), "swaps_helped_12m": rng.randrange(8)}
         for i, (name, skills, limit) in enumerate(STAFF, start=1)
     ]
 

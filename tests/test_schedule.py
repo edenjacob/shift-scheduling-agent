@@ -2,8 +2,8 @@ from dataclasses import replace
 
 import pytest
 
-from agent.plant import SHIFTS, Assignment, Plant, load_plant
-from agent.solver import solve
+from agent.plant import SHIFTS, Assignment, Plant, load_plant, night_workers
+from agent.solver import find_options, solve
 from agent.validator import validate
 
 WEEK_1, WEEK_2 = "2027-01-03", "2027-01-10"
@@ -41,6 +41,14 @@ def test_regular_week_is_valid(plant: Plant, week_1: list[Assignment]) -> None:
 
 def test_same_input_gives_same_schedule(plant: Plant, week_1: list[Assignment]) -> None:
     assert solve(plant, WEEK_1).schedule == week_1
+
+
+def test_example_questions_touch_people_who_work(week_1: list[Assignment]) -> None:
+    # Several schedules are equally good. The examples in the app rely on this one
+    places = {a[:3] for a in week_1}
+    assert (DANA, TUESDAY, "evening") in places
+    assert ("E05", "2027-01-04", "morning") in places
+    assert places & {("E15", "2027-01-08", "evening"), ("E15", "2027-01-08", "night")}
 
 
 def test_nothing_changes_without_a_reason(plant: Plant, week_1: list[Assignment]) -> None:
@@ -81,12 +89,60 @@ def test_replacement_respects_weekly_limit(plant: Plant, week_1: list[Assignment
     assert not solve(with_limits(full), WEEK_1, week_1).feasible
 
     # Only one employee has room, so that employee must take the extra shift
-    spare = "E11"
+    spare = "E07"
     assert counts[spare] < plant.employees[spare].max_shifts
     one_free = with_limits({**full, spare: counts[spare] + 1})
     schedule = solve(one_free, WEEK_1, week_1).schedule
     assert validate(one_free, WEEK_1, schedule) == []
     assert sum(a.employee_id == spare for a in schedule) == counts[spare] + 1
+
+
+def test_nights_are_shared_fairly(plant: Plant, week_1: list[Assignment]) -> None:
+    groups = night_workers(plant, WEEK_1)
+    assert not {"E13", "E20"} & {i for ids in groups.values() for i in ids}  # never work nights
+    for ids in groups.values():
+        nights = [sum(a.employee_id == i and a.shift == "night" for a in week_1) for i in ids]
+        assert max(nights) - min(nights) <= 1
+
+
+def test_manager_is_an_operator_only_when_there_is_no_other_way(
+    plant: Plant, week_1: list[Assignment]
+) -> None:
+    managers = {i for i, e in plant.employees.items() if e.role == "shift_manager"}
+    assert {a.skill for a in week_1 if a.employee_id in managers} == {"shift_manager"}
+
+    changed = absent(plant, {"E06", "E07", "E08", "E09", "E10"}, TUESDAY)
+    free = {i for i, day, _ in changed.available
+            if day == TUESDAY and changed.employees[i].role == "machine_operator"}
+    assert len(free) < 6  # three shifts, two operators in each
+    schedule = solve(changed, WEEK_1).schedule
+    assert validate(changed, WEEK_1, schedule) == []
+    helpers = [a for a in schedule if a.employee_id in managers and a.skill == "machine_operator"]
+    assert {a.date for a in helpers} == {TUESDAY}
+    assert len(helpers) == 6 - len(free)
+
+    # The opposite is never allowed
+    wrong = Assignment(DANA, WEEK_1, "evening", "shift_manager")
+    assert "missing_skill" in rules(validate(plant, WEEK_1, [*week_1, wrong]))
+
+
+def test_options_offer_different_valid_replacements(
+    plant: Plant, week_1: list[Assignment]
+) -> None:
+    cancelled = next(a for a in week_1 if a.employee_id == DANA and a.date == TUESDAY)
+    changed = absent(plant, {DANA}, TUESDAY)
+    best = solve(changed, WEEK_1, week_1).schedule
+    options = find_options(changed, WEEK_1, week_1, best)
+    assert options[0] == best
+    assert 2 <= len(options) <= 3
+    replacements = set()
+    for schedule in options:
+        assert validate(changed, WEEK_1, schedule) == []
+        assert len(set(week_1) - set(schedule)) <= len(set(week_1) - set(best)) + 2
+        replacements |= {a.employee_id for a in set(schedule) - set(week_1)
+                         if a[1:] == cancelled[1:]}
+    assert len(replacements) == len(options)
+    assert find_options(plant, WEEK_1, week_1, week_1) == [week_1]  # nobody has to be replaced
 
 
 def test_friday_shortage_is_named(plant: Plant) -> None:

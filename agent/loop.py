@@ -1,6 +1,7 @@
 """The agent loop: the model picks tools, the code runs them, the user approves writes."""
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -39,6 +40,8 @@ that the availability was updated, and stop.
 in your answer: say that it is ready, and mention only what the user asked about.
 - After a change, say who replaces whom and what else moved, only from the "changes" result.
 - Send all the availability changes of one request together, so the user approves once.
+- If the result has "options", say who would replace the missing employee in each option and how many employees it affects, one short line for each. Say that option 1 is shown now and that the choice is made next to the table. Never choose or recommend by the swap history: only the manager decides.
+- If "manager_as_operator" is true, say that a shift manager would work as an operator.
 - If the changes are empty, say that the schedule did not have to change.
 - An approved change is final. Do not ask for approval again.
 - If the user rejects a change, stop and say that nothing was changed.
@@ -47,6 +50,14 @@ for that week and suggest asking the people in "could_be_asked_to_come". The oth
 role are already needed. Do not present a partial schedule.
 - If several employees match a name, ask which one and mention their roles.
 - If the week is not clear, ask. If the data does not contain the answer, say so.
+- To answer who works when, call get_availability: it also returns the current schedule. Never \
+build a schedule only to answer a question.
+
+Every schedule follows these rules: an employee works only when available, at most one shift a day, \
+up to the weekly limit, and never a morning shift right after a night shift. A shift \
+manager may work as a machine operator only when there is no other way, and an operator never \
+replaces a shift manager. You cannot place a specific employee in a specific shift. If a request breaks one of the rules, say which one, and do \
+not change anything.
 
 Shifts: morning 06:00-14:00, evening 14:00-22:00, night 22:00-06:00.
 Roles: shift_manager = מנהל משמרת, machine_operator = מפעיל מכונות, \
@@ -91,6 +102,7 @@ class Agent:
     """One conversation. Create a new agent to start a new one."""
 
     def __init__(self, client: Any, model: str, toolbox: Toolbox) -> None:
+        self.on_tool: Callable[[str], None] = lambda name: None  # lets the app show progress
         self._client = client
         self._model = model
         self._toolbox = toolbox
@@ -102,16 +114,23 @@ class Agent:
         self._unchecked: dict[str, Literal["built", "changed", "unsolved", "told"]] = {}
         self._missing: dict[str, list[Result]] = {}  # week -> what the solver could not cover
         self._turn = Turn("answer")
+        self._notes: list[str] = []
 
     @property
     def waiting(self) -> list[str]:
         """Requests the user has to approve or reject."""
         return list(self._waiting)
 
+    def note(self, text: str) -> None:
+        """Remember something the user did in the app. The model gets it with the next message."""
+        self._notes.append(text)
+
     def send(self, text: str) -> Turn:
         if self._waiting:
             raise ValueError("Approve or reject the pending change first")
-        self._messages.append({"role": "user", "content": text})
+        content = "\n".join([*(f"[{note}]" for note in self._notes), text])
+        self._notes.clear()
+        self._messages.append({"role": "user", "content": content})
         self._turn = Turn("answer")
         return self._run()
 
@@ -182,6 +201,7 @@ class Agent:
 
     def _run(self) -> Turn:
         turn = self._turn
+        retried = False
         while turn.requests < MAX_STEPS:
             turn.requests += 1
             try:
@@ -197,6 +217,9 @@ class Agent:
             calls = (message.tool_calls or []) if message else []
             if not calls:
                 text = ((message.content or "") if message else "").strip()
+                if not text and not retried:
+                    retried = True  # small models sometimes return nothing once
+                    continue
                 if not text:
                     return self._stop("error", "המודל לא החזיר תשובה. נסו שוב.")
                 # The prompt asks the model to validate, but only the code can guarantee it
@@ -209,6 +232,7 @@ class Agent:
             })
             for call in calls:
                 name, arguments = call.function.name, call.function.arguments
+                self.on_tool(name)
                 result = self._toolbox.call(name, arguments)
                 if result.get("status") == "awaiting_approval":
                     self._waiting[result["request_id"]] = (call.id, arguments)

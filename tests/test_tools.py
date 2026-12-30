@@ -135,3 +135,91 @@ def test_mistakes_return_an_error(
 
 def test_broken_json_returns_an_error(box: Toolbox) -> None:
     assert "Bad arguments" in box.call("solve_schedule", "{week")["error"]
+
+
+def test_only_a_valid_schedule_is_saved(box: Toolbox, tmp_path: Path) -> None:
+    schedule_id = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    path = box.save_schedule(schedule_id, tmp_path / "output")
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0] == "date,shift,skill,employee_id,name"
+    assert len(lines) == 85
+
+    box.approve(dana_off(box)["request_id"])
+    with pytest.raises(ValueError, match="violations"):
+        box.save_schedule(schedule_id, tmp_path / "other")
+    assert not (tmp_path / "other").exists()
+
+
+def test_previous_version_is_from_the_same_week(box: Toolbox) -> None:
+    first = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    second = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    assert box.previous(first) is None
+    assert box.previous(second) == first
+
+
+def test_options_describe_the_replacement_and_the_impact(box: Toolbox) -> None:
+    first = call(box, "solve_schedule", week_start=WEEK_1)
+    assert "options" not in first
+    box.approve(dana_off(box)["request_id"])
+    result = call(box, "solve_schedule", week_start=WEEK_1)
+    ids = box.options[result["schedule_id"]]
+    assert len(ids) == len(result["options"]) >= 2
+    people = [len(o["affected"]) for o in result["options"]]
+    assert people == sorted(people)
+    for schedule_id, option in zip(ids, result["options"], strict=True):
+        assert box.violations(schedule_id) == []
+        [replacement] = option["replacements"]
+        assert replacement["instead_of"] == "דנה פרץ (E06)"
+        person = box.plant.employees[box._find(replacement["employee"])]
+        assert replacement["swaps_last_12_months"] == {
+            "requested": person.swaps_requested, "helped_others": person.swaps_helped}
+        dana = next(a for a in option["affected"] if a["employee"] == "דנה פרץ (E06)")
+        assert dana["shifts_after"] <= dana["shifts_before"]
+
+
+def test_changes_are_measured_from_the_approved_schedule(box: Toolbox, tmp_path: Path) -> None:
+    first = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    box.save_schedule(first, tmp_path / "output")
+    box.approve(dana_off(box)["request_id"])
+    chosen = box.options[call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]][1]
+    box.choose(chosen)
+
+    # A second change, before the first proposal was approved
+    request = call(box, "update_availability", employee="E05", date="2027-01-04",
+                   shift="morning", available=False)
+    box.approve(request["request_id"])
+    second = call(box, "solve_schedule", week_start=WEEK_1)["schedule_id"]
+    assert box.previous(second) == first
+    # The replacement the manager picked for Dana stays
+    came = {a for a in box.schedules[chosen][1] if a.date == TUESDAY and a.shift == "evening"}
+    assert came <= set(box.schedules[second][1])
+
+
+# Reading the current schedule does not build a new one
+
+def test_current_schedule_can_be_read(box: Toolbox) -> None:
+    assert box.get_availability(WEEK_1)["schedule"] == "not built yet"
+    built = box.solve_schedule(WEEK_1)
+    seen = box.get_availability(WEEK_1)
+    assert seen["schedule"] == built["schedule"]
+    assert seen["schedule_status"] == "proposed, not approved by the user yet"
+    assert list(box.schedules) == ["S1"]
+
+    a = box.schedules["S1"][1][0]
+    row = box.get_availability(WEEK_1, a.employee_id)["employees"][0]
+    assert row["works"][a.date] == a.shift
+    assert len(row["works"]) == sum(x.employee_id == a.employee_id for x in box.schedules["S1"][1])
+
+
+def test_the_same_schedule_stays_approved(box: Toolbox, tmp_path: Path) -> None:
+    box.solve_schedule(WEEK_1)
+    box.save_schedule("S1", tmp_path)
+    assert box.get_availability(WEEK_1)["schedule_status"] == "approved by the user"
+    again = box.solve_schedule(WEEK_1)["schedule_id"]
+    assert box.approved[WEEK_1] == box.current[WEEK_1] == again
+
+    worker = box.schedules[again][1][0]
+    box.update_availability(worker.employee_id, worker.date, "all", False)
+    box.approve(next(iter(box.pending)))
+    changed = box.solve_schedule(WEEK_1)["schedule_id"]
+    assert box.approved[WEEK_1] == again != changed  # a real change waits for approval

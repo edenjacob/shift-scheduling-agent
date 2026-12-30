@@ -8,13 +8,13 @@ fictional plastics plant, and updates it when something changes. One agent, one 
 Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 
 ## Structure
-- `agent/`: configuration, tools and the agent loop
+- `agent/`: configuration, tools, the agent loop, and `view.py` (Hebrew text and the table)
 - `data/`: `generate.py` (fixed seed) and the CSV files
 - `evaluation/`: questions, success rule and results of every run
 - `tests/`: automated tests
 - `app.py`: Streamlit interface
 
-Some of these do not exist yet. Create them when they are needed.
+`evaluation/` does not exist yet. Create it when it is needed.
 
 ## How it works
 1. The manager writes in Hebrew, and the model picks a tool (`agent/loop.py`).
@@ -28,11 +28,14 @@ Some of these do not exist yet. Create them when they are needed.
    by itself: that is the model's job.
 7. When there is no solution, the answer is written by the code from the solver's result, so it
    cannot contradict it. The model's own answer is kept in `model_text` for the evaluation.
-8. "Only update the availability" does not build a schedule. Any other change does.
+8. `get_availability` also returns the current schedule, so a question never needs a new one. A
+   rebuild that gives the same approved schedule keeps it approved.
+9. "Only update the availability" does not build a schedule. Any other change does.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`
 - Create the data again: `python data/generate.py`
+- Run the app: `streamlit run app.py`
 - Test: `pytest`
 
 ## Scheduling rules
@@ -40,7 +43,14 @@ Some of these do not exist yet. Create them when they are needed.
 2. Employees work only in roles they are qualified for, and only when they are available.
 3. At most one shift a day, and never more than `max_shifts_per_week`.
 4. No morning shift right after a night shift, also between weeks.
-5. When a schedule already exists, change it as little as possible.
+5. When a schedule already exists, change it as little as possible. The approved schedule is the
+   baseline. Before anything is approved, the latest one is.
+6. Then share night shifts fairly inside each role, among the people who can work nights.
+7. A shift manager may work as an operator only when there is no other way (`backup_skills`).
+   An operator never replaces a manager.
+
+When someone has to be replaced, `solve_schedule` returns up to three valid options. The swap
+history is shown to the manager and never affects the order.
 
 ## Conventions
 - Type hints on every function. Short comments, only where the code is not obvious.
@@ -68,7 +78,7 @@ Some of these do not exist yet. Create them when they are needed.
 - Don't delete, skip or weaken a test to make it pass.
 
 ## Tests
-- Run `pytest` and `ruff check --extend-select S agent` before every commit.
+- Run `pytest` and `ruff check --extend-select S agent app.py` before every commit.
 - Expected values come from the scheduling rules, not from the code.
 - Automated tests never call the real model.
 - After changing the prompt or a tool description, also try it with both configured models.
@@ -84,6 +94,10 @@ Some of these do not exist yet. Create them when they are needed.
 - A model that retyped the schedule got names wrong. Show the schedule in a table from the data.
 - A model translated a Hebrew name to English and the tool did not find it. The tool description
   now asks for the name exactly as the user wrote it.
+- Several schedules can be equally good, and another solver version may pick another one. Keep
+  `highspy` pinned. After a change to the solver or the data, check that the examples still fit.
+- On a slow computer the solver reached its time limit and the app did not open. The first
+  schedule is now built once and kept.
 - A model described a change without making it. Check the log to see which tools really ran.
 
 ## Git
