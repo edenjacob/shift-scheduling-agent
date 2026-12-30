@@ -28,7 +28,9 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
    by itself: that is the model's job.
 7. When there is no solution, the answer is written by the code from the solver's result, so it
    cannot contradict it. The model's own answer is kept in `model_text` for the evaluation.
-8. "Only update the availability" does not build a schedule. Any other change does.
+8. `get_availability` also returns the current schedule, so a question never needs a new one. A
+   rebuild that gives the same approved schedule keeps it approved.
+9. "Only update the availability" does not build a schedule. Any other change does.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

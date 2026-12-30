@@ -272,3 +272,10 @@ def test_instructions_allow_an_update_without_a_new_schedule(box: Toolbox) -> No
     box.update_availability("E06", TUESDAY, "all", False)
     for instruction in (system_prompt(box), box.approve("R1")["next"]):
         assert "asked only to update" in instruction
+
+
+def test_prompt_has_the_rules_of_the_schedule(box: Toolbox) -> None:
+    prompt = system_prompt(box)
+    assert "never a morning shift right after a night shift" in prompt
+    assert "at most one shift a day" in prompt
+    assert "an operator never replaces a shift manager" in prompt

@@ -41,7 +41,8 @@ _EMPLOYEE = {"type": "string",
 TOOL_SCHEMAS = [
     _schema(
         "get_availability",
-        "Show skills, weekly limit and unavailable shifts, for one employee or for everyone.",
+        "Show skills, weekly limit, unavailable shifts and who works when in the current schedule, "
+        "for one employee or for everyone. Changes nothing.",
         {"week_start": _WEEK, "employee": _EMPLOYEE}, ["week_start"],
     ),
     _schema(
@@ -123,6 +124,8 @@ class Toolbox:
     def get_availability(self, week_start: str, employee: str = "") -> Result:
         days = self._week(week_start)
         ids = [self._find(employee)] if employee else list(self.plant.employees)
+        current_id = self.current.get(week_start)
+        schedule = self.schedules[current_id][1] if current_id else []
         rows = []
         for employee_id in ids:
             person = self.plant.employees[employee_id]
@@ -135,10 +138,20 @@ class Toolbox:
                 "unavailable": {day: shifts for day, shifts in off.items() if shifts},
             })
             if employee:
+                rows[-1]["works"] = {a.date: a.shift for a in sorted(schedule, key=lambda a: a.date)
+                                     if a.employee_id == employee_id}
                 rows[-1]["swaps_last_12_months"] = self.swaps(employee_id)
                 if person.backup_skills:
                     rows[-1]["only_if_no_other_way"] = sorted(person.backup_skills)
-        return {"week_start": week_start, "employees": rows}
+        result: Result = {"week_start": week_start, "employees": rows}
+        if not current_id:
+            return {**result, "schedule": "not built yet"}
+        approved = self.approved.get(week_start) == current_id
+        result["schedule_status"] = ("approved by the user" if approved
+                                     else "proposed, not approved by the user yet")
+        if not employee:
+            result["schedule"] = self._table(schedule)
+        return result
 
     def update_availability(self, employee: str, date: str, shift: str, available: bool) -> Result:
         employee_id = self._find(employee)
@@ -186,11 +199,14 @@ class Toolbox:
         ids = [i for i in ids if i == schedule_id or not self.violations(i)]
         self.options.update(dict.fromkeys(ids, ids))
 
-        table: Result = {}
-        for a in schedule:
-            team = table.setdefault(a.date, {}).setdefault(a.shift, {})
-            team.setdefault(a.skill, []).append(self.label(a.employee_id))
-        result = {"status": "solved", "schedule_id": schedule_id, "schedule": table}
+        if (base_id and base_id == latest_id == self.approved.get(week_start)
+                and set(base) == set(schedule)):
+            # The same schedule under a new id does not need another approval
+            self.approved[week_start] = schedule_id
+            self.approved_before.add(schedule_id)
+
+        result = {"status": "solved", "schedule_id": schedule_id,
+                  "schedule": self._table(schedule)}
         if base_id:
             old, new = set(base), set(schedule)
             result["changes"] = {"removed": self._rows(old - new), "added": self._rows(new - old)}
@@ -312,6 +328,14 @@ class Toolbox:
 
     def label(self, employee_id: str) -> str:
         return f"{self.plant.employees[employee_id].name} ({employee_id})"
+
+    def _table(self, schedule: list[Assignment]) -> Result:
+        """Group a schedule by date, shift and role."""
+        table: Result = {}
+        for a in schedule:
+            team = table.setdefault(a.date, {}).setdefault(a.shift, {})
+            team.setdefault(a.skill, []).append(self.label(a.employee_id))
+        return table
 
     def _disruption(self, base: list[Assignment], schedule: list[Assignment]) -> tuple[int, ...]:
         """Sort options: managers as operators last, then by people and by changes."""
