@@ -151,3 +151,29 @@ def test_opens_even_when_the_solver_is_too_slow(
     app = open_app(monkeypatch, say("שלום"))
     assert "עדיין אין סידור" in app.info[0].value
     st.cache_data.clear()
+
+
+def test_automatic_validation_is_marked_in_the_steps(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, use(("solve_schedule", {"week_start": WEEK})), say("הסידור מוכן"))
+    app.chat_input[0].set_value("בנה סידור").run()
+    assert not app.exception
+    assert any("אימות אוטומטי של המערכת" in m.value for m in app.expander[0].markdown)
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_outdated_schedule_is_marked_and_cannot_be_approved(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str], approved: bool
+) -> None:
+    app = open_app(monkeypatch, use(DANA_OFF), say("הסידור מוכן"))
+    if approved:
+        app.session_state["toolbox"].approved[WEEK] = "S1"
+    app.chat_input[0].set_value("דנה לא זמינה").run()
+    press(app, "אשר")
+    assert any("לבנות סידור מעודכן?" in m.value for m in app.markdown)
+    assert any("כבר לא תקין" in e.value for e in app.error)
+    assert any("סידור לא תקין" in h.value for h in app.get("html"))
+    assert not any("סידור מאושר" in h.value for h in app.get("html"))
+    approve = next(b for b in app.button if b.label.startswith(("אשר סידור", "הסידור אושר")))
+    assert approve.disabled

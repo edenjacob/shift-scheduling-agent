@@ -7,11 +7,8 @@ from html import escape
 from typing import Any
 
 from agent.plant import SHIFTS, Assignment, Plant, night_workers, week_days
+from agent.words import DAYS, SHIFT_NAMES, SKILL_NAMES, day_name
 
-DAYS = ("שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת", "ראשון")  # Monday first, as in Python
-SHIFT_NAMES = {"morning": "בוקר", "evening": "ערב", "night": "לילה"}
-SKILL_NAMES = {"shift_manager": "מנהל משמרת", "machine_operator": "מפעיל מכונות",
-               "quality_inspector": "מבקר איכות"}
 SKILL_SHORT = {"shift_manager": "מנ׳", "machine_operator": "מפ׳", "quality_inspector": "אכ׳"}
 SHIFT_ICONS = {"morning": "☀\ufe0e", "evening": "◐", "night": "☾"}
 SKILL_GROUPS = {"shift_manager": "מנהלי משמרת", "machine_operator": "מפעילי מכונות",
@@ -24,11 +21,6 @@ RULE_NAMES = {
     "two_shifts_in_a_day": "שתי משמרות באותו יום", "too_many_shifts": "חריגה מהמכסה השבועית",
     "morning_after_night": "בוקר מיד אחרי לילה", "wrong_staffing": "מספר עובדים לא נכון",
 }
-
-
-def day_name(day: str) -> str:
-    value = date.fromisoformat(day)
-    return f"יום {DAYS[value.weekday()]} {value.day}.{value.month}"
 
 
 def week_name(week_start: str) -> str:
@@ -58,13 +50,6 @@ def violation_text(plant: Plant, violation: dict[str, str]) -> str:
     employee = plant.employees.get(violation["employee_id"])
     name = employee.name if employee else violation["employee_id"]
     return f"{where}: {name} – {RULE_NAMES[violation['rule']]}"
-
-
-def missing_text(gap: dict[str, Any]) -> str:
-    text = (f"{day_name(gap['date'])}, {SHIFT_NAMES[gap['shift']]}: "
-            f"חסר {SKILL_NAMES[gap['skill']]} ({gap['people_short']})")
-    people = ", ".join(gap["could_be_asked_to_come"])
-    return f"{text}. אפשר לבקש להגיע: {people}" if people else text
 
 
 def schedule_table(plant: Plant, week_start: str, schedule: Iterable[Assignment],

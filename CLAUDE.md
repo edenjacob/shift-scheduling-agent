@@ -21,6 +21,14 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 2. The code runs the tool and returns the result, up to 8 model calls for one request.
 3. A change to availability stops the loop until the manager approves or rejects it.
 4. The solver builds the schedule and the validator checks it. The model only explains the result.
+5. If the model did not validate a new schedule, the loop does it before the answer is shown. The
+   step is marked `automatic`, so the evaluation does not credit the model for it.
+6. An approved availability change cancels an earlier validation. If the current schedule is no
+   longer valid, the code replaces the answer (`replaced`) and offers to rebuild. It never rebuilds
+   by itself: that is the model's job.
+7. When there is no solution, the answer is written by the code from the solver's result, so it
+   cannot contradict it. The model's own answer is kept in `model_text` for the evaluation.
+8. "Only update the availability" does not build a schedule. Any other change does.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

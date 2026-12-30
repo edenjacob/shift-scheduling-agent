@@ -14,6 +14,7 @@ from agent.loop import Agent, Turn, make_client
 from agent.plant import Assignment, load_plant
 from agent.solver import solve
 from agent.tools import Toolbox
+from agent.words import missing_text
 
 ROOT = Path(__file__).parent
 FIRST_WEEK = "2027-01-03"
@@ -54,6 +55,7 @@ STYLE = """<style>
 .status { direction: rtl; text-align: left; font-size: 14px; font-weight: 600; }
 .status span { border-radius: 6px; padding: 3px 10px; background: #FFF1D6; color: #6B4300; }
 .status .done { background: #DDF3E6; color: #14573F; }
+.status .broken { background: #FBE3E3; color: #8A1C1C; }
 .empty { direction: rtl; padding: 20px; color: #55607A; }
 .schedule { overflow-x: auto; direction: rtl; }
 .schedule table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
@@ -195,7 +197,10 @@ def show_steps(steps: list) -> None:
     count = "צעד אחד" if len(steps) == 1 else f"{len(steps)} צעדים"
     with st.expander(f"איך הגעתי לתשובה ({count})"):
         for number, step in enumerate(steps, start=1):
-            st.markdown(f"**{number}. {view.TOOL_NAMES.get(step.tool, step.tool)}** · `{step.tool}`")
+            name = view.TOOL_NAMES.get(step.tool, step.tool)
+            if step.automatic:
+                name = "אימות אוטומטי של המערכת"
+            st.markdown(f"**{number}. {name}** · `{step.tool}`")
             st.caption("מה נשלח")
             st.code(step.arguments, language="json", wrap_lines=True)
             st.caption("מה חזר")
@@ -322,7 +327,7 @@ def show_schedule(busy: bool) -> None:
     box = state.toolbox
     if state.week in state.missing:
         st.error("אי אפשר לאייש את כל המשמרות בשבוע הזה:\n" + "".join(
-            f"\n- {view.missing_text(gap)}" for gap in state.missing[state.week]))
+            f"\n- {missing_text(gap)}" for gap in state.missing[state.week]))
     schedule_id = box.current.get(state.week)
     if schedule_id is None:
         if state.week not in state.missing:
@@ -332,9 +337,10 @@ def show_schedule(busy: bool) -> None:
     done = box.approved.get(state.week) == schedule_id
     title, status = st.columns([3, 2], vertical_alignment="center")
     title.subheader(f"סידור עבודה {view.week_name(state.week)}", anchor=False)
-    status.html(f'<div class="status"><span class="{"done" if done else ""}">'
-                f'{"✔ סידור מאושר" if done else "סידור מוצע, עוד לא אושר"}</span></div>')
     violations = box.violations(schedule_id)
+    kind, label = (("broken", "✖ סידור לא תקין") if violations else
+                   ("done", "✔ סידור מאושר") if done else ("", "סידור מוצע, עוד לא אושר"))
+    status.html(f'<div class="status"><span class="{kind}">{label}</span></div>')
     if violations:
         st.error("הסידור שמוצג כבר לא תקין:\n" + "".join(
             f"\n- {view.violation_text(box.plant, v)}" for v in violations))
