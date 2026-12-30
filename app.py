@@ -330,11 +330,11 @@ def show_bar(schedule_id: str, busy: bool) -> None:
     done = box.approved.get(week) == schedule_id
     broken = bool(box.violations(schedule_id))
     shifts, all_shifts, *_ = view.coverage(box.plant, week, schedule)
-    parts = [f"{shifts}/{all_shifts} משמרות מאוישות"]
+    parts = [] if broken else [f"{shifts}/{all_shifts} משמרות מאוישות"]
     old_id = box.previous(schedule_id)
     moved = sum(len(new) for _, _, new in view.changes(
         schedule, box.schedules[old_id][1] if old_id else None))
-    if moved:
+    if moved and not broken:
         since = "הסידור שאושר" if old_id in box.approved_before else "הגרסה הקודמת"
         parts.append(f"{'שיבוץ אחד השתנה' if moved == 1 else f'{moved} שיבוצים השתנו'} לעומת {since}")
     kind, label = (("bad", "✖ סידור לא תקין") if broken else
@@ -342,10 +342,12 @@ def show_bar(schedule_id: str, busy: bool) -> None:
     if kind == "wait":
         parts.append("ממתין לאישור")
     with st.container(key=f"bar_{kind}", horizontal=True, vertical_alignment="center"):
-        st.html(f'<div class="bar"><b>{label}</b> · {" · ".join(parts)}</div>')
-        st.download_button("הורדה לאקסל (CSV)", box.schedule_csv(schedule_id), disabled=busy,
-                           file_name=f"schedule_{week}.csv", mime="text/csv")
-        st.button("הסידור אושר ונשמר ✔" if done else "אשר סידור", type="primary",
+        detail = f" · {' · '.join(parts)}" if parts else ""
+        st.html(f'<div class="bar"><b>{label}</b>{detail}</div>')
+        if not broken:
+            st.download_button("הורדה לאקסל (CSV)", box.schedule_csv(schedule_id), disabled=busy,
+                               file_name=f"schedule_{week}.csv", mime="text/csv")
+        st.button("הסידור אושר ונשמר ✔" if done and not broken else "אשר סידור", type="primary",
                   on_click=approve_schedule, args=(schedule_id,),
                   disabled=busy or done or broken)
 
@@ -363,10 +365,12 @@ def show_schedule(busy: bool, waiting: bool) -> None:
 
     show_bar(schedule_id, busy)
     if violations:
-        st.error("הסידור שמוצג כבר לא תקין:\n" + "".join(
+        st.error("הסידור הנוכחי כבר לא תקין:\n" + "".join(
             f"\n- {view.violation_text(box.plant, v)}" for v in violations))
-    else:
-        st.html(RULES)
+        st.info("הסידור מוסתר ולא ניתן להוריד אותו עד לבנייה ואימות של סידור תקין. "
+                "אפשר לבקש מהעוזר לבנות סידור מעודכן.")
+        return
+    st.html(RULES)
     show_options(schedule_id, busy)
     tabs, legend = st.columns([1, 1], vertical_alignment="center")
     tabs.segmented_control("תצוגה", list(VIEWS), key="view", format_func=VIEWS.get, required=True,
