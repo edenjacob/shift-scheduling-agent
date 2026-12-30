@@ -23,6 +23,9 @@ Some of these do not exist yet. Create them when they are needed.
 4. The solver builds the schedule and the validator checks it. The model only explains the result.
 5. If the model did not validate a new schedule, the loop does it before the answer is shown. The
    step is marked `automatic`, so the evaluation does not credit the model for it.
+6. An approved availability change cancels an earlier validation. If the current schedule is no
+   longer valid, the code replaces the answer (`replaced`) and offers to rebuild. It never rebuilds
+   by itself: that is the model's job.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

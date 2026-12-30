@@ -7,12 +7,20 @@ from typing import Any, Literal
 from openai import APIError, OpenAI, RateLimitError
 
 from agent.config import Config
-from agent.plant import shift_day
+from agent.plant import shift_day, week_days
 from agent.tools import TOOL_SCHEMAS, Result, Toolbox
 
 MAX_STEPS = 8
 TIMEOUT_SECONDS = 60
 MAX_TOKENS = 3000
+
+# Shown by the code when the current schedule is not valid
+NOT_VALID = ("הסידור שנבנה לא עבר את בדיקת התקינות, ולכן אין להשתמש בו. "
+             "אפשר לבקש ממני לבנות אותו מחדש.")
+OUTDATED = ("עדכון הזמינות נשמר. בעקבות השינוי, הסידור הנוכחי כבר לא תקין. "
+            "לבנות סידור מעודכן?")
+REMINDER = "שימו לב: הסידור הנוכחי כבר לא תקין, וצריך לבנות אותו מחדש."
+NO_SOLUTION = "שימו לב: אין סידור תקין לשבוע הזה."
 
 RULES = """You help the production manager of a plastics plant plan weekly shifts.
 Always answer in short, plain Hebrew. The manager is not technical: never mention tool names, \
@@ -58,6 +66,7 @@ class Turn:
     text: str = ""
     steps: list[Step] = field(default_factory=list)
     requests: int = 0
+    replaced: bool = False  # the code replaced a misleading answer of the model
 
 
 def make_client(config: Config) -> OpenAI:
@@ -85,7 +94,8 @@ class Agent:
             {"role": "system", "content": system_prompt(toolbox)}
         ]
         self._waiting: dict[str, tuple[str, str]] = {}  # request id -> call id, arguments
-        self._unchecked: dict[str, str] = {}  # week -> new schedule that was not found valid yet
+        # Weeks whose schedule has to be checked before the next answer, and why
+        self._unchecked: dict[str, Literal["built", "changed", "unsolved", "told"]] = {}
         self._turn = Turn("answer")
 
     @property
@@ -112,28 +122,53 @@ class Agent:
 
     def _record(self, call_id: str, tool: str, arguments: str, result: Result) -> None:
         self._turn.steps.append(Step(tool, arguments, result))
-        self._track(tool, result)
+        self._track(tool, arguments, result)
         self._messages.append({"role": "tool", "tool_call_id": call_id,
                                "content": json.dumps(result, ensure_ascii=False)})
 
-    def _track(self, tool: str, result: Result) -> None:
-        """Remember which new schedules still have to be found valid."""
-        schedule_id = result.get("schedule_id")
-        if tool == "solve_schedule" and schedule_id:
-            self._unchecked[self._toolbox.schedules[schedule_id][0]] = schedule_id
+    def _track(self, tool: str, arguments: str, result: Result) -> None:
+        """Remember which weeks need a check. An earlier check does not survive a change."""
+        current = self._toolbox.current
+        status = result.get("status")
+        if status == "solved":
+            self._unchecked[self._toolbox.schedules[result["schedule_id"]][0]] = "built"
+        elif status == "infeasible":
+            self._unchecked[json.loads(arguments)["week_start"]] = "unsolved"
+        elif status == "approved_by_user_and_saved":
+            for week in current:
+                if result["date"] in week_days(week):
+                    self._unchecked[week] = "changed"
         elif tool == "validate_schedule" and result.get("valid"):
-            self._unchecked = {w: i for w, i in self._unchecked.items() if i != schedule_id}
+            for week in [w for w in self._unchecked if current.get(w) == result["schedule_id"]]:
+                del self._unchecked[week]
 
-    def _all_valid(self) -> bool:
-        """Validate every new schedule the model did not validate itself."""
-        results = []
-        for schedule_id in self._unchecked.values():
-            result = self._toolbox.validate_schedule(schedule_id)
-            arguments = json.dumps({"schedule_id": schedule_id})
-            self._turn.steps.append(Step("validate_schedule", arguments, result, automatic=True))
-            results.append(result["valid"])
-        self._unchecked.clear()
-        return all(results)
+    def _checked(self, text: str) -> Turn:
+        """Validate what the model did not, and never let it present an invalid schedule."""
+        reasons = set()
+        for week, reason in list(self._unchecked.items()):
+            schedule_id = self._toolbox.current.get(week)
+            valid = False
+            if schedule_id:
+                result = self._toolbox.validate_schedule(schedule_id)
+                self._turn.steps.append(Step("validate_schedule", json.dumps(
+                    {"schedule_id": schedule_id}), result, automatic=True))
+                valid = result["valid"]
+            if not valid:
+                reasons.add(reason)
+            if valid or not schedule_id:
+                del self._unchecked[week]
+            else:
+                self._unchecked[week] = "told"  # from now on only a reminder
+
+        if "unsolved" in reasons:  # the model has to explain what is missing, so keep its answer
+            text = f"{text}\n\n{NO_SOLUTION}"
+        elif reasons & {"built", "changed"}:
+            text = NOT_VALID if "built" in reasons else OUTDATED
+            self._turn.replaced = True
+        elif reasons:
+            text = f"{text}\n\n{REMINDER}"
+        self._messages.append({"role": "assistant", "content": text})
+        return self._stop("error" if "built" in reasons else "answer", text)
 
     def _run(self) -> Turn:
         turn = self._turn
@@ -155,12 +190,7 @@ class Agent:
                 if not text:
                     return self._stop("error", "המודל לא החזיר תשובה. נסו שוב.")
                 # The prompt asks the model to validate, but only the code can guarantee it
-                valid = self._all_valid()
-                if not valid:
-                    text = ("הסידור שנבנה לא עבר את בדיקת התקינות, ולכן אין להשתמש בו. "
-                            "אפשר לבקש ממני לבנות אותו מחדש.")
-                self._messages.append({"role": "assistant", "content": text})
-                return self._stop("answer" if valid else "error", text)
+                return self._checked(text)
 
             self._messages.append({
                 "role": "assistant", "content": message.content or "",
