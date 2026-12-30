@@ -1,0 +1,21 @@
+﻿employee_id,name,skills,max_shifts_per_week
+E01,אבי מזרחי,shift_manager,5
+E02,רונית שגב,shift_manager,5
+E03,יוסי לוי,shift_manager,5
+E04,מיכל ברק,shift_manager,5
+E05,סאמר חדאד,shift_manager,4
+E06,דנה פרץ,machine_operator,5
+E07,יוסי לוי,machine_operator,5
+E08,אולג פטרוב,machine_operator,5
+E09,נועם אוחיון,machine_operator,5
+E10,לינה חורי,machine_operator,5
+E11,עומר דיין,machine_operator,5
+E12,טל רוזן,machine_operator,5
+E13,שירה גבאי,machine_operator,3
+E14,איתי נחום,machine_operator;quality_inspector,5
+E15,מרים עאסי,machine_operator;quality_inspector,4
+E16,גלית אדרי,quality_inspector,5
+E17,בוריס קליין,quality_inspector,5
+E18,הדס ביטון,quality_inspector,5
+E19,ראמי נסאר,quality_inspector,5
+E20,יעל שחר,quality_inspector,3

@@ -1,0 +1,102 @@
+# Shift scheduling agent
+
+An LLM agent that builds a weekly shift schedule for the production manager of a
+fictional plastics plant, and updates it when something changes. One agent, one task, four tools:
+`get_availability`, `update_availability`, `solve_schedule`, `validate_schedule`.
+
+## Stack
+Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
+
+## Structure
+- `agent/`: configuration, tools and the agent loop
+- `data/`: `generate.py` (fixed seed) and the CSV files
+- `evaluation/`: questions, success rule and results of every run
+- `tests/`: automated tests
+- `app.py`: Streamlit interface
+
+Some of these do not exist yet. Create them when they are needed.
+
+## How it works
+1. The manager writes in Hebrew, and the model picks a tool (`agent/loop.py`).
+2. The code runs the tool and returns the result, up to 8 model calls for one request.
+3. A change to availability stops the loop until the manager approves or rejects it.
+4. The solver builds the schedule and the validator checks it. The model only explains the result.
+5. If the model did not validate a new schedule, the loop does it before the answer is shown. The
+   step is marked `automatic`, so the evaluation does not credit the model for it.
+6. An approved availability change cancels an earlier validation. If the current schedule is no
+   longer valid, the code replaces the answer (`replaced`) and offers to rebuild. It never rebuilds
+   by itself: that is the model's job.
+7. When there is no solution, the answer is written by the code from the solver's result, so it
+   cannot contradict it. The model's own answer is kept in `model_text` for the evaluation.
+8. "Only update the availability" does not build a schedule. Any other change does.
+
+## Commands
+- Install: `pip install -r requirements-dev.txt`
+- Create the data again: `python data/generate.py`
+- Test: `pytest`
+
+## Scheduling rules
+1. Every shift has exactly 1 shift manager, 2 machine operators and 1 quality inspector.
+2. Employees work only in roles they are qualified for, and only when they are available.
+3. At most one shift a day, and never more than `max_shifts_per_week`.
+4. No morning shift right after a night shift, also between weeks.
+5. When a schedule already exists, change it as little as possible.
+
+## Conventions
+- Type hints on every function. Short comments, only where the code is not obvious.
+- Code and file names in English. User-facing text in Hebrew, right to left.
+- Tools return JSON-serializable dicts. On failure return `{"error": "<reason>"}`, never raise to the agent.
+- Dates are `YYYY-MM-DD`. A week starts on Sunday.
+- Identify employees by `employee_id`. Two of them are named יוסי לוי on purpose.
+- The same input must always give the same schedule.
+- All calculation happens in tools, never in the model.
+- Shared helpers live in one place. Search for an existing function before writing a new one.
+
+## Do
+- Validate every schedule before showing it.
+- Wait for user approval before any write.
+- Update this file in the same commit as a change that affects it.
+- Use synthetic data only. Never add real employees, companies or procedures.
+
+## Don't
+- Don't add tools beyond the four above.
+- Don't let the model approve its own change. Approval happens only in the interface.
+- Don't share code between the validator and the solver. One must catch the other's mistakes.
+- Don't send data anywhere except the configured model provider.
+- Don't write to `data/` while the app runs. Changes go to a working copy.
+- Don't show technical errors to the user. Show a short message in Hebrew.
+- Don't delete, skip or weaken a test to make it pass.
+
+## Tests
+- Run `pytest` and `ruff check --extend-select S agent` before every commit.
+- Expected values come from the scheduling rules, not from the code.
+- Automated tests never call the real model.
+- After changing the prompt or a tool description, also try it with both configured models.
+
+## Evaluation
+- Write each question and its correct answer before running it, and don't change them afterwards.
+- Decide success in code, from the tool log and the data, not from what the model says it did.
+- Compare models with the same questions, prompt and tools. Only the model changes.
+- Save every run, including failures, with the model name and the date.
+- The free API quota is small. Ask before running the full set.
+
+## Lessons learned
+- A model that retyped the schedule got names wrong. Show the schedule in a table from the data.
+- A model translated a Hebrew name to English and the tool did not find it. The tool description
+  now asks for the name exactly as the user wrote it.
+- A model described a change without making it. Check the log to see which tools really ran.
+
+## Git
+- Never commit to `main`. One branch per task, merged through a reviewed Pull Request.
+- Commit messages say what changed and why.
+- Keep Pull Requests small enough for a teammate to review, and list the checks that were run.
+
+## Working with the team
+- Explain changes in plain Hebrew. The team must be able to present every part.
+- If a request is unclear or changes the scheduling rules, ask before writing code.
+- Say what was tested and what was not.
+
+## Security
+- Read secrets only from environment variables (os.environ). Never write a key or password in code.
+- Never use eval or exec. Never call subprocess with shell=True.
+- Do not add a dependency without asking; name the package and its PyPI page.
