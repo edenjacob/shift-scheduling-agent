@@ -312,12 +312,12 @@ def show_options(schedule_id: str, busy: bool) -> None:
     if len(ids) < 2 or box.approved.get(state.week) in ids:
         return
     options = [box.option(i) for i in ids]
-    st.subheader(view.options_title(options), anchor=False)
+    st.subheader(view.options_title(box.plant, options), anchor=False)
     for number, (column, option_id) in enumerate(zip(st.columns(len(ids)), ids, strict=True), 1):
         shown = option_id == schedule_id
         with column, st.container(border=True,
                                   key=f"option_card_{number}{'_chosen' if shown else ''}"):
-            st.html(view.option_html(options[number - 1]))
+            st.html(view.option_html(box.plant, options[number - 1]))
             st.button("מוצגת עכשיו" if shown else f"בחירה באפשרות {number}",
                       key=f"option_{number}", on_click=choose_option, args=(option_id, number),
                       disabled=busy or shown or bool(box.violations(option_id)), width="stretch")

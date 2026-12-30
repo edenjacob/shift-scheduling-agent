@@ -54,7 +54,7 @@ def violation_text(plant: Plant, violation: dict[str, str]) -> str:
         return (f"{where}: {SKILL_NAMES[violation['skill']]} – "
                 f"צריך {violation['required']}, משובצים {violation['assigned']}")
     employee = plant.employees.get(violation["employee_id"])
-    name = employee.name if employee else violation["employee_id"]
+    name = short_name(plant, violation["employee_id"]) if employee else violation["employee_id"]
     return f"{where}: {name} – {RULE_NAMES[violation['rule']]}"
 
 
@@ -63,6 +63,11 @@ def short_name(plant: Plant, employee_id: str) -> str:
     name = plant.employees[employee_id].name
     same = sum(e.name == name for e in plant.employees.values())
     return f"{name} {employee_id}" if same > 1 else name
+
+
+def _label_name(plant: Plant, label: str) -> str:
+    """Shorten a tool label such as "דנה פרץ (E06)" for the screen."""
+    return short_name(plant, label.rsplit("(", 1)[1].rstrip(")"))
 
 
 def _name_button(plant: Plant, employee_id: str, inside: str = "") -> str:
@@ -218,25 +223,25 @@ def coverage(plant: Plant, week_start: str, schedule: Iterable[Assignment],
     return len(shifts) - len(short), len(shifts), filled, sum(need.values())
 
 
-def options_title(options: Iterable[dict[str, Any]]) -> str:
+def options_title(plant: Plant, options: Iterable[dict[str, Any]]) -> str:
     """Ask who replaces whom, when all the options are about the same place."""
     places = {(r["instead_of"], r["date"], r["shift"])
               for option in options for r in option["replacements"]}
     if len(places) != 1:
         return "איזו אפשרות להחלפה עדיפה לך?"
     (who, day, shift), = places
-    return f"מי יחליף את {who.rsplit(' (', 1)[0]} ב{day_name(day)}, משמרת {SHIFT_NAMES[shift]}?"
+    return f"מי יחליף את {_label_name(plant, who)} ב{day_name(day)}, משמרת {SHIFT_NAMES[shift]}?"
 
 
-def option_html(option: dict[str, Any]) -> str:
+def option_html(plant: Plant, option: dict[str, Any]) -> str:
     """Describe one replacement option for the manager to compare."""
     parts = []
     several = len(option["replacements"]) > 1
     for r in option["replacements"]:
         swaps = r["swaps_last_12_months"]
         parts.append(
-            f"<h4>{escape(r['employee'].rsplit(' (', 1)[0])}</h4>"
-            + (f"<p>במקום {escape(r['instead_of'])}, {day_name(r['date'])}, "
+            f"<h4>{escape(_label_name(plant, r['employee']))}</h4>"
+            + (f"<p>במקום {escape(_label_name(plant, r['instead_of']))}, {day_name(r['date'])}, "
                f"{SHIFT_NAMES[r['shift']]}</p>" if several else "")
             + ("<p class=warn>מנהל במקום מפעיל</p>" if r["manager_as_operator"] else "")
             + _numbers([("עובדים שהסידור שלהם משתנה", len(option["affected"])),
