@@ -98,6 +98,12 @@ history is shown to the manager and never affects the order.
   `highspy` pinned. After a change to the solver or the data, check that the examples still fit.
 - On a slow computer the solver reached its time limit and the app did not open. The first
   schedule is now built once and kept.
+- Both models closed only the shift an employee works when the user said a whole day. The prompt now
+  says that a day without a shift means all of it.
+- A model wrote a wrong date for a change. Each change now carries its day in Hebrew. This does not
+  guarantee the text, so trust the table.
+- The small model sometimes reads "only at night" wrongly. Two longer prompts did not help, so the
+  short one stayed. Repeat a sentence several times before deciding that a prompt helped.
 - A model described a change without making it. Check the log to see which tools really ran.
 
 ## Git

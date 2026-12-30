@@ -14,6 +14,7 @@ from typing import Any
 from agent.plant import DATA_DIR, SHIFTS, Assignment, load_plant, week_days
 from agent.solver import find_options, solve
 from agent.validator import validate
+from agent.words import day_name
 
 Result = dict[str, Any]
 
@@ -383,8 +384,8 @@ class Toolbox:
                 "shifts": list(change.shifts), "available": change.available}
 
     def _rows(self, assignments: set[Assignment]) -> list[Result]:
-        return [{"employee": self.label(a.employee_id), "date": a.date, "shift": a.shift,
-                 "skill": a.skill} for a in sorted(assignments, key=lambda a: a[1:] + a[:1])]
+        return [{"employee": self.label(a.employee_id), "date": a.date, "day": day_name(a.date),
+                 "shift": a.shift, "skill": a.skill} for a in sorted(assignments, key=lambda a: a[1:] + a[:1])]
 
     def _qualified_off(self, day: str, shift: str, skill: str) -> list[str]:
         return [self.label(i) for i, e in self.plant.employees.items()
