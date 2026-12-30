@@ -199,7 +199,8 @@ class Toolbox:
         temporary.replace(path)
         self.plant = load_plant(self._workspace)
         return {"status": "approved_by_user_and_saved", **self._describe(change),
-                "next": "Continue now: solve_schedule, then validate_schedule"}
+                "next": "If the user asked only to update the availability, stop here. "
+                        "Otherwise continue now: solve_schedule, then validate_schedule"}
 
     def reject(self, request_id: str) -> Result:
         return {"status": "rejected_by_user", **self._describe(self._take(request_id))}

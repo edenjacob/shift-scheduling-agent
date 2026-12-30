@@ -9,6 +9,7 @@ from openai import APIError, OpenAI, RateLimitError
 from agent.config import Config
 from agent.plant import shift_day, week_days
 from agent.tools import TOOL_SCHEMAS, Result, Toolbox
+from agent.words import missing_text
 
 MAX_STEPS = 8
 TIMEOUT_SECONDS = 60
@@ -20,7 +21,7 @@ NOT_VALID = ("הסידור שנבנה לא עבר את בדיקת התקינות
 OUTDATED = ("עדכון הזמינות נשמר. בעקבות השינוי, הסידור הנוכחי כבר לא תקין. "
             "לבנות סידור מעודכן?")
 REMINDER = "שימו לב: הסידור הנוכחי כבר לא תקין, וצריך לבנות אותו מחדש."
-NO_SOLUTION = "שימו לב: אין סידור תקין לשבוע הזה."
+NO_SOLUTION = "אי אפשר לבנות סידור תקין, כי אין מספיק עובדים:"
 
 RULES = """You help the production manager of a plastics plant plan weekly shifts.
 Always answer in short, plain Hebrew. The manager is not technical: never mention tool names, \
@@ -30,14 +31,16 @@ Rules:
 - Take every fact from the tools. Never build or change a schedule yourself.
 - When someone cannot work, or can only work some shifts, call update_availability first. \
 For "only mornings", mark the evening and the night as unavailable.
-- After an approved change, call solve_schedule and then validate_schedule. \
-Always validate a schedule before you present it, and present it only if it is valid.
+- After an approved change, call solve_schedule and then validate_schedule. The exception: if the \
+user asked only to update the availability, or not to build yet, do not call solve_schedule. Say \
+that the availability was updated, and stop.
+- Always validate a schedule before you present it, and present it only if it is valid.
 - The app shows the full schedule in a table next to the chat. Never list the whole schedule \
 in your answer: say that it is ready, and mention only what the user asked about.
 - After a change, say who replaces whom and what else moved, only from the "changes" result.
 - Send all the availability changes of one request together, so the user approves once.
 - If the changes are empty, say that the schedule did not have to change.
-- An approved change is final. Do not ask for approval again, continue to the schedule.
+- An approved change is final. Do not ask for approval again.
 - If the user rejects a change, stop and say that nothing was changed.
 - If there is no solution, say which requirement is not covered. Then call get_availability \
 for that week and suggest asking the people in "could_be_asked_to_come". The others with that \
@@ -66,7 +69,8 @@ class Turn:
     text: str = ""
     steps: list[Step] = field(default_factory=list)
     requests: int = 0
-    replaced: bool = False  # the code replaced a misleading answer of the model
+    replaced: bool = False  # the user sees a text of the code, not the answer of the model
+    model_text: str = ""  # what the model answered, for the evaluation
 
 
 def make_client(config: Config) -> OpenAI:
@@ -96,6 +100,7 @@ class Agent:
         self._waiting: dict[str, tuple[str, str]] = {}  # request id -> call id, arguments
         # Weeks whose schedule has to be checked before the next answer, and why
         self._unchecked: dict[str, Literal["built", "changed", "unsolved", "told"]] = {}
+        self._missing: dict[str, list[Result]] = {}  # week -> what the solver could not cover
         self._turn = Turn("answer")
 
     @property
@@ -133,7 +138,9 @@ class Agent:
         if status == "solved":
             self._unchecked[self._toolbox.schedules[result["schedule_id"]][0]] = "built"
         elif status == "infeasible":
-            self._unchecked[json.loads(arguments)["week_start"]] = "unsolved"
+            week = json.loads(arguments)["week_start"]
+            self._unchecked[week] = "unsolved"
+            self._missing[week] = result["missing"]
         elif status == "approved_by_user_and_saved":
             for week in current:
                 if result["date"] in week_days(week):
@@ -144,7 +151,9 @@ class Agent:
 
     def _checked(self, text: str) -> Turn:
         """Validate what the model did not, and never let it present an invalid schedule."""
+        self._turn.model_text = text
         reasons = set()
+        gaps: list[Result] = []
         for week, reason in list(self._unchecked.items()):
             schedule_id = self._toolbox.current.get(week)
             valid = False
@@ -155,15 +164,16 @@ class Agent:
                 valid = result["valid"]
             if not valid:
                 reasons.add(reason)
+                gaps += self._missing[week] if reason == "unsolved" else []
             if valid or not schedule_id:
                 del self._unchecked[week]
             else:
                 self._unchecked[week] = "told"  # from now on only a reminder
 
-        if "unsolved" in reasons:  # the model has to explain what is missing, so keep its answer
-            text = f"{text}\n\n{NO_SOLUTION}"
-        elif reasons & {"built", "changed"}:
-            text = NOT_VALID if "built" in reasons else OUTDATED
+        if reasons - {"told"}:
+            text = (NOT_VALID if "built" in reasons else
+                    "\n".join([NO_SOLUTION, *(f"- {missing_text(gap)}" for gap in gaps)])
+                    if gaps else OUTDATED)
             self._turn.replaced = True
         elif reasons:
             text = f"{text}\n\n{REMINDER}"

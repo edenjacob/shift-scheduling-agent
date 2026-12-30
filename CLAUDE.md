@@ -26,6 +26,9 @@ Some of these do not exist yet. Create them when they are needed.
 6. An approved availability change cancels an earlier validation. If the current schedule is no
    longer valid, the code replaces the answer (`replaced`) and offers to rebuild. It never rebuilds
    by itself: that is the model's job.
+7. When there is no solution, the answer is written by the code from the solver's result, so it
+   cannot contradict it. The model's own answer is kept in `model_text` for the evaluation.
+8. "Only update the availability" does not build a schedule. Any other change does.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`
