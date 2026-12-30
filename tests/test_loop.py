@@ -9,6 +9,7 @@ from openai import APITimeoutError
 
 from agent.loop import MAX_STEPS, Agent, system_prompt
 from agent.tools import Toolbox
+from agent.words import SHIFT_NAMES
 
 WEEK, TUESDAY = "2027-01-03", "2027-01-05"
 
@@ -213,23 +214,27 @@ def test_change_that_does_not_touch_the_schedule(box: Toolbox) -> None:
     assert turn.steps[-1].result["valid"] is True
 
 
-def test_no_solution_after_a_change_keeps_the_explanation(box: Toolbox) -> None:
+def test_no_solution_after_a_change_is_explained_by_the_code(box: Toolbox) -> None:
     box.solve_schedule(WEEK)
     managers = [i for i, e in box.plant.employees.items() if "shift_manager" in e.skills
                 and (i, TUESDAY, "morning") in box.plant.available]
     model = FakeModel(use(*(cancel(i) for i in managers)), use(BUILD), say("חסר מנהל משמרת"))
     turn = ask(Agent(model, "fake", box))
     assert turn.steps[len(managers)].result["status"] == "infeasible"
-    assert turn.text.startswith("חסר מנהל משמרת")
-    assert "אין סידור תקין" in turn.text
-    assert not turn.replaced
+    assert "אי אפשר לבנות סידור תקין" in turn.text
+    assert "יום שלישי 5.1" in turn.text
+    assert turn.model_text == "חסר מנהל משמרת"  # kept for the evaluation
 
 
 def test_no_solution_is_never_presented_as_ready(box: Toolbox) -> None:
     model = FakeModel(use(("solve_schedule", {"week_start": "2027-01-10"})), say("הסידור מוכן"))
     turn = ask(Agent(model, "fake", box))
     assert turn.steps[0].result["status"] == "infeasible"
-    assert "אין סידור תקין" in turn.text
+    assert "מוכן" not in turn.text
+    shift = SHIFT_NAMES[turn.steps[0].result["missing"][0]["shift"]]
+    assert f"יום שישי 15.1, {shift}: חסר מנהל משמרת (1)" in turn.text
+    assert "E01" in turn.text  # someone who could be asked to come
+    assert (turn.replaced, turn.model_text) == (True, "הסידור מוכן")
 
 
 def test_changes_in_separate_messages(box: Toolbox) -> None:
@@ -260,3 +265,10 @@ def test_an_outage_does_not_hide_the_problem(box: Toolbox) -> None:
     agent = Agent(model, "fake", box)
     assert ask(agent).status == "error"
     assert ask(agent).replaced
+
+
+def test_instructions_allow_an_update_without_a_new_schedule(box: Toolbox) -> None:
+    # The prompt and the tool result must not contradict each other
+    box.update_availability("E06", TUESDAY, "all", False)
+    for instruction in (system_prompt(box), box.approve("R1")["next"]):
+        assert "asked only to update" in instruction
