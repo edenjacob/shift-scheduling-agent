@@ -151,3 +151,12 @@ def test_opens_even_when_the_solver_is_too_slow(
     app = open_app(monkeypatch, say("שלום"))
     assert "עדיין אין סידור" in app.info[0].value
     st.cache_data.clear()
+
+
+def test_automatic_validation_is_marked_in_the_steps(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch, use(("solve_schedule", {"week_start": WEEK})), say("הסידור מוכן"))
+    app.chat_input[0].set_value("בנה סידור").run()
+    assert not app.exception
+    assert any("אימות אוטומטי של המערכת" in m.value for m in app.expander[0].markdown)

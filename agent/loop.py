@@ -52,6 +52,7 @@ class Step:
     tool: str
     arguments: str
     result: Result
+    automatic: bool = False  # done by the code, not chosen by the model
 
 
 @dataclass
@@ -88,6 +89,7 @@ class Agent:
             {"role": "system", "content": system_prompt(toolbox)}
         ]
         self._waiting: dict[str, tuple[str, str]] = {}  # request id -> call id, arguments
+        self._unchecked: dict[str, str] = {}  # week -> new schedule that was not found valid yet
         self._turn = Turn("answer")
         self._notes: list[str] = []
 
@@ -121,8 +123,28 @@ class Agent:
 
     def _record(self, call_id: str, tool: str, arguments: str, result: Result) -> None:
         self._turn.steps.append(Step(tool, arguments, result))
+        self._track(tool, result)
         self._messages.append({"role": "tool", "tool_call_id": call_id,
                                "content": json.dumps(result, ensure_ascii=False)})
+
+    def _track(self, tool: str, result: Result) -> None:
+        """Remember which new schedules still have to be found valid."""
+        schedule_id = result.get("schedule_id")
+        if tool == "solve_schedule" and schedule_id:
+            self._unchecked[self._toolbox.schedules[schedule_id][0]] = schedule_id
+        elif tool == "validate_schedule" and result.get("valid"):
+            self._unchecked = {w: i for w, i in self._unchecked.items() if i != schedule_id}
+
+    def _all_valid(self) -> bool:
+        """Validate every new schedule the model did not validate itself."""
+        results = []
+        for schedule_id in self._unchecked.values():
+            result = self._toolbox.validate_schedule(schedule_id)
+            arguments = json.dumps({"schedule_id": schedule_id})
+            self._turn.steps.append(Step("validate_schedule", arguments, result, automatic=True))
+            results.append(result["valid"])
+        self._unchecked.clear()
+        return all(results)
 
     def _run(self) -> Turn:
         turn = self._turn
@@ -147,8 +169,13 @@ class Agent:
                     continue
                 if not text:
                     return self._stop("error", "המודל לא החזיר תשובה. נסו שוב.")
+                # The prompt asks the model to validate, but only the code can guarantee it
+                valid = self._all_valid()
+                if not valid:
+                    text = ("הסידור שנבנה לא עבר את בדיקת התקינות, ולכן אין להשתמש בו. "
+                            "אפשר לבקש ממני לבנות אותו מחדש.")
                 self._messages.append({"role": "assistant", "content": text})
-                return self._stop("answer", text)
+                return self._stop("answer" if valid else "error", text)
 
             self._messages.append({
                 "role": "assistant", "content": message.content or "",

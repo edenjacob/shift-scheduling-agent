@@ -21,6 +21,8 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 2. The code runs the tool and returns the result, up to 8 model calls for one request.
 3. A change to availability stops the loop until the manager approves or rejects it.
 4. The solver builds the schedule and the validator checks it. The model only explains the result.
+5. If the model did not validate a new schedule, the loop does it before the answer is shown. The
+   step is marked `automatic`, so the evaluation does not credit the model for it.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

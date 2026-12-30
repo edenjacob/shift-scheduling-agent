@@ -195,7 +195,10 @@ def show_steps(steps: list) -> None:
     count = "צעד אחד" if len(steps) == 1 else f"{len(steps)} צעדים"
     with st.expander(f"איך הגעתי לתשובה ({count})"):
         for number, step in enumerate(steps, start=1):
-            st.markdown(f"**{number}. {view.TOOL_NAMES.get(step.tool, step.tool)}** · `{step.tool}`")
+            name = view.TOOL_NAMES.get(step.tool, step.tool)
+            if step.automatic:
+                name = "אימות אוטומטי של המערכת"
+            st.markdown(f"**{number}. {name}** · `{step.tool}`")
             st.caption("מה נשלח")
             st.code(step.arguments, language="json", wrap_lines=True)
             st.caption("מה חזר")

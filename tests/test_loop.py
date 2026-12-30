@@ -110,3 +110,46 @@ def test_what_the_user_did_in_the_app_reaches_the_model_once(tmp_path: Path) -> 
     agent.send("עוד שאלה")
     questions = [m["content"] for m in model.sent[-1] if m["role"] == "user"]
     assert questions == ["[בחרתי באפשרות 2]\nתודה", "עוד שאלה"]
+
+
+# The code checks every new schedule, even when the model does not
+
+def test_skipped_validation_is_done_by_the_code(box: Toolbox) -> None:
+    model = FakeModel(use(("solve_schedule", {"week_start": WEEK})), say("הסידור מוכן"))
+    turn = Agent(model, "fake", box).send("בנה סידור")
+    assert (turn.status, turn.text) == ("answer", "הסידור מוכן")
+    assert [(s.tool, s.automatic) for s in turn.steps] == [
+        ("solve_schedule", False), ("validate_schedule", True)]
+    assert turn.steps[-1].result["valid"] is True
+
+
+def test_validating_another_schedule_is_not_enough(box: Toolbox) -> None:
+    old = box.solve_schedule(WEEK)["schedule_id"]
+    model = FakeModel(use(("solve_schedule", {"week_start": WEEK})),
+                      use(("validate_schedule", {"schedule_id": old})), say("הסידור מוכן"))
+    turn = Agent(model, "fake", box).send("בנה סידור")
+    new = turn.steps[0].result["schedule_id"]
+    assert new != old
+    assert turn.steps[-1].automatic
+    assert turn.steps[-1].result["schedule_id"] == new
+
+
+@pytest.mark.parametrize("model_validates", [False, True])
+def test_invalid_schedule_is_never_presented_as_ready(
+    box: Toolbox, monkeypatch: pytest.MonkeyPatch, model_validates: bool
+) -> None:
+    broken = [{"rule": "not_available", "employee_id": "E06", "date": TUESDAY, "shift": "night"}]
+    monkeypatch.setattr("agent.tools.validate", lambda *_: broken)
+    check = [use(("validate_schedule", {"schedule_id": "S1"}))] if model_validates else []
+    model = FakeModel(use(("solve_schedule", {"week_start": WEEK})), *check, say("הסידור מוכן"))
+    turn = Agent(model, "fake", box).send("בנה סידור")
+    assert turn.status == "error"
+    assert "לא עבר את בדיקת התקינות" in turn.text
+    assert "מוכן" not in turn.text
+
+
+def test_validation_by_the_model_is_not_repeated(box: Toolbox) -> None:
+    model = FakeModel(use(("solve_schedule", {"week_start": WEEK})),
+                      use(("validate_schedule", {"schedule_id": "S1"})), say("הסידור מוכן"))
+    turn = Agent(model, "fake", box).send("בנה סידור")
+    assert [s.automatic for s in turn.steps] == [False, False]
