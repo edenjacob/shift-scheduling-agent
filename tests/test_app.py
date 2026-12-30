@@ -203,10 +203,12 @@ def test_automatic_validation_is_marked_in_the_steps(
 
 
 @pytest.mark.parametrize("approved", [True, False])
-def test_outdated_schedule_is_marked_and_cannot_be_approved(
+def test_outdated_schedule_is_hidden_and_cannot_be_downloaded_or_approved(
     monkeypatch: pytest.MonkeyPatch, saved: list[str], approved: bool
 ) -> None:
-    app = open_app(monkeypatch, use(DANA_OFF), say("הסידור מוכן"))
+    app = open_app(monkeypatch, use(DANA_OFF), say("הסידור מוכן"),
+                   use(("solve_schedule", {"week_start": WEEK})),
+                   use(("validate_schedule", {"schedule_id": "S2"})), say("הסידור המעודכן תקין"))
     if approved:
         app.session_state["toolbox"].approved[WEEK] = "S1"
     app.chat_input[0].set_value("דנה לא זמינה").run()
@@ -217,6 +219,21 @@ def test_outdated_schedule_is_marked_and_cannot_be_approved(
     assert not any("סידור מאושר" in h.value for h in app.get("html"))
     approve = next(b for b in app.button if b.label.startswith(("אשר סידור", "הסידור אושר")))
     assert approve.disabled
+    assert not app.get("download_button")
+    assert 'class="schedule' not in html(app)
+    assert any("הסידור מוסתר" in info.value for info in app.info)
+    assert any("דנה פרץ" in error.value for error in app.error)
+    assert saved == []
+    assert app.session_state["toolbox"].violations("S1")
+
+    app.chat_input[0].set_value("בנה סידור מעודכן").run()
+    assert not app.exception
+    assert app.session_state["toolbox"].violations(
+        app.session_state["toolbox"].current[WEEK]) == []
+    assert 'class="schedule' in html(app)
+    assert app.get("download_button")
+    assert not app.error
+    assert saved == []
 
 
 def test_second_week_is_checked_at_once_and_the_shortage_can_be_solved(

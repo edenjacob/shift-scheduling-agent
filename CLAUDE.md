@@ -37,7 +37,9 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
     a shift is chosen, each candidate is checked with the solver and marked, never hidden. The
     manager approves who agreed to come, and only then the week is built.
 11. The same schedule has three tables: by shift, by employee (coloured by shift) and by role
-    (coloured by the role in each shift). A partial schedule is never shown.
+    (coloured by the role in each shift). A partial or outdated invalid schedule is never shown.
+    If a change makes the current schedule invalid, the interface hides its tables, options and
+    CSV export, and keeps the violations and rebuild guidance visible until a valid schedule exists.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`
