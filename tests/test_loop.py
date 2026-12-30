@@ -274,6 +274,10 @@ def test_instructions_allow_an_update_without_a_new_schedule(box: Toolbox) -> No
         assert "asked only to update" in instruction
 
 
+def test_prompt_says_a_day_without_a_shift_is_the_whole_day(box: Toolbox) -> None:
+    assert 'names a day but no shift' in system_prompt(box)
+
+
 def test_prompt_has_the_rules_of_the_schedule(box: Toolbox) -> None:
     prompt = system_prompt(box)
     assert "never a morning shift right after a night shift" in prompt

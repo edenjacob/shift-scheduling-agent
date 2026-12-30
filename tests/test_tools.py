@@ -6,6 +6,7 @@ import pytest
 
 from agent.plant import DATA_DIR
 from agent.tools import TOOL_SCHEMAS, Toolbox
+from agent.words import day_name
 
 WEEK_1, WEEK_2, TUESDAY = "2027-01-03", "2027-01-10", "2027-01-05"
 
@@ -79,8 +80,8 @@ def test_full_cancellation_flow(box: Toolbox) -> None:
 
     second = call(box, "solve_schedule", week_start=WEEK_1)
     assert call(box, "validate_schedule", schedule_id=second["schedule_id"])["valid"]
-    assert {"employee": "דנה פרץ (E06)", "date": TUESDAY, "shift": "evening",
-            "skill": "machine_operator"} in second["changes"]["removed"]
+    assert {"employee": "דנה פרץ (E06)", "date": TUESDAY, "day": "יום שלישי 5.1",
+            "shift": "evening", "skill": "machine_operator"} in second["changes"]["removed"]
     assert len(second["changes"]["removed"]) == len(second["changes"]["added"]) <= 3
 
 
@@ -169,6 +170,7 @@ def test_options_describe_the_replacement_and_the_impact(box: Toolbox) -> None:
     for schedule_id, option in zip(ids, result["options"], strict=True):
         assert box.violations(schedule_id) == []
         [replacement] = option["replacements"]
+        assert replacement["day"] == day_name(replacement["date"])
         assert replacement["instead_of"] == "דנה פרץ (E06)"
         person = box.plant.employees[box._find(replacement["employee"])]
         assert replacement["swaps_last_12_months"] == {
@@ -223,3 +225,12 @@ def test_the_same_schedule_stays_approved(box: Toolbox, tmp_path: Path) -> None:
     box.approve(next(iter(box.pending)))
     changed = box.solve_schedule(WEEK_1)["schedule_id"]
     assert box.approved[WEEK_1] == again != changed  # a real change waits for approval
+
+
+def test_changes_name_the_day_so_the_model_does_not_work_it_out(box: Toolbox) -> None:
+    box.solve_schedule(WEEK_1)
+    box.approve(box.update_availability("E06", "2027-01-05", "all", False)["request_id"])
+    changes = box.solve_schedule(WEEK_1)["changes"]
+    rows = changes["removed"] + changes["added"]
+    assert rows and all(r["day"] == day_name(r["date"]) for r in rows)
+    assert {"date": "2027-01-05", "day": "יום שלישי 5.1"}.items() <= changes["removed"][0].items()
