@@ -113,6 +113,7 @@
 .option .warn { background: #FFF1D6; color: #6B4300; border-radius: 6px; padding: 2px 8px; }
 [class*="st-key-option_card"], [class*="st-key-place_card"] { background: #FFFFFF; }
 [class*="_chosen"] { background: #F1F4FC; border: 2px solid #2F4B9B; }
+[class*="_chosen"] button:disabled, [class*="_chosen"] button:disabled p { color: #1B2A5C; font-weight: 600; opacity: 1; }
 .st-key-pick { background: #FFF8E3; border: 2px solid #E0A100; }
 
 /* Phone: one day at a time */

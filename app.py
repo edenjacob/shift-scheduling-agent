@@ -63,6 +63,7 @@ def start_conversation() -> None:
     state.asked = None  # the employee who agreed to come
     state.agreed = set()  # (employee, date, shift) that were added this way
     state.added = None  # what was just approved, until a schedule is built
+    state.chosen = None  # the replacement option the manager picked
     state.week = FIRST_WEEK
     state.view = "shift"
 
@@ -290,12 +291,19 @@ def show_shortage(locked: bool) -> None:
 
 def approve_schedule(schedule_id: str) -> None:
     state.toolbox.save_schedule(schedule_id, state.output)
+    if state.history:  # an empty chat keeps its examples
+        state.history.append({"role": "assistant", "text": "✔ הסידור אושר ונשמר."})
     if state.agent:
         state.agent.note("אישרתי את הסידור שמוצג")
 
 
 def choose_option(schedule_id: str, number: int) -> None:
-    state.toolbox.choose(schedule_id)
+    box = state.toolbox
+    box.choose(schedule_id)
+    state.chosen = schedule_id
+    state.history.append({"role": "assistant", "text": (
+        f"בחרת באפשרות {number}{view.choice_text(box.plant, box.option(schedule_id))}. "
+        "הטבלה עודכנה. כדי לסיים, צריך ללחוץ על **אשר סידור**.")})
     if state.agent:
         state.agent.note(f"בחרתי באפשרות {number}, והיא הסידור שמוצג עכשיו")
 
@@ -313,7 +321,8 @@ def show_options(schedule_id: str, busy: bool) -> None:
         with column, st.container(border=True,
                                   key=f"option_card_{number}{'_chosen' if shown else ''}"):
             st.html(view.option_html(box.plant, options[number - 1]))
-            st.button("מוצגת עכשיו" if shown else f"בחירה באפשרות {number}",
+            label = "✔ נבחרה" if state.chosen == option_id else "מוצגת עכשיו"
+            st.button(label if shown else f"בחירה באפשרות {number}",
                       key=f"option_{number}", on_click=choose_option, args=(option_id, number),
                       disabled=busy or shown or bool(box.violations(option_id)), width="stretch")
 
@@ -358,14 +367,15 @@ def show_schedule(busy: bool, waiting: bool) -> None:
         st.info("עדיין אין סידור לשבוע הזה. אפשר לבקש מהעוזר לבנות אותו.")
         return
 
-    show_bar(schedule_id, busy)
     if violations:
+        show_bar(schedule_id, busy)
         st.error("הסידור הנוכחי כבר לא תקין:\n" + "".join(
             f"\n- {view.violation_text(box.plant, v)}" for v in violations))
         st.info("הסידור מוסתר ולא ניתן להוריד אותו עד לבנייה ואימות של סידור תקין. "
                 "אפשר לבקש מהעוזר לבנות סידור מעודכן.")
         return
     show_options(schedule_id, busy)
+    show_bar(schedule_id, busy)  # under the options: first choose, then approve
     tabs, legend = st.columns([1, 1], vertical_alignment="center")
     tabs.segmented_control("תצוגה", list(VIEWS), key="view", format_func=VIEWS.get, required=True,
                            label_visibility="collapsed")
