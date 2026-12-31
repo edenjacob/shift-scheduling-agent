@@ -75,6 +75,16 @@
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-2.9 8-7 10-4.1-2-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg><h3><span>קוד נפרד</span> בודק את הסידור</h3><p>מול כל הכללים. כשאין פתרון, מוסבר מה חסר.</p></li>
         <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.6 2.6-6 6-6 1.5 0 2.8.4 3.9 1.2M14 18l2.3 2.3L21 15.5"/></svg><h3><span>המנהל</span> בוחר ומאשר</h3><p>ההחלטה הסופית תמיד שלו.</p></li>
       </ol>
+      <h3 class="tools-title">ארבעת הכלים של הסוכן</h3>
+      <table class="tools">
+        <thead><tr><th scope="col">כלי</th><th scope="col">מה הוא עושה</th><th scope="col">מה הוא מחזיר</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><bdi>get_availability</bdi></th><td>בודק מי זמין ומה הסידור הקיים</td><td data-label="מחזיר: ">זמינות, הכשרות, מכסה ושיבוצים</td></tr>
+          <tr><th scope="row"><bdi>update_availability</bdi></th><td>מכין שינוי בזמינות של עובד</td><td data-label="מחזיר: ">בקשת אישור מהמנהל</td></tr>
+          <tr><th scope="row"><bdi>solve_schedule</bdi></th><td>בונה או מעדכן סידור לשבוע</td><td data-label="מחזיר: ">סידור וחלופות, או מה חסר</td></tr>
+          <tr><th scope="row"><bdi>validate_schedule</bdi></th><td>בודק את הסידור מול כל הכללים</td><td data-label="מחזיר: ">תקין, או רשימת הפרות</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
