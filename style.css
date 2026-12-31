@@ -28,10 +28,6 @@
 .st-key-bar_ok { background: #DDF3E6; color: #14573F; }
 .st-key-bar_bad { background: #FBE3E3; color: #7E1616; }
 .bar { direction: rtl; font-size: 16px; }
-.rules { direction: rtl; border: 1px solid #DDE2EC; border-radius: 10px; padding: 0 16px;
-  background: #FFFFFF; font-size: 15px; }
-.rules summary { cursor: pointer; padding: 8px 0; font-weight: 700; color: #14573F; }
-.rules ul { margin: 0 0 10px; padding: 0 20px 0 0; }
 .st-key-chat_card { background: #F7F8FB; border-color: #DDE2EC; }
 .st-key-days { display: none; }
 

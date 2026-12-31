@@ -55,7 +55,7 @@ def test_opens_with_a_valid_schedule_and_examples(
     monkeypatch: pytest.MonkeyPatch, saved: list[str]
 ) -> None:
     app = open_app(monkeypatch, say("שלום"))
-    assert "אין הפרות" in html(app)
+    assert "סידור תקין" in html(app)
     assert "21/21" in html(app)
     assert 3 <= sum("2027" in label or "יוסי" in label for label in labels(app)) <= 5
     assert app.selectbox[0].options == ["big", "small"]

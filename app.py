@@ -32,11 +32,6 @@ LEGEND = """<div class="legend"><span>תפקיד:</span>
 <span><i class="shift_manager"></i>מנהל משמרת</span>
 <span><i class="machine_operator"></i>מפעיל מכונות</span>
 <span><i class="quality_inspector"></i>מבקר איכות</span></div>"""
-RULES = """<details class="rules"><summary>✔ אין הפרות אילוצים</summary><ul>
-<li>כל הדרישות מכוסות בעובדים עם ההכשרה המתאימה</li>
-<li>משמרת אחת ביום לכל היותר, ועד המכסה השבועית</li>
-<li>אין משמרת בוקר מיד אחרי לילה</li>
-<li>כל עובד משובץ רק כשהוא זמין</li></ul></details>"""
 
 log = logging.getLogger("app")
 state = st.session_state
@@ -370,7 +365,6 @@ def show_schedule(busy: bool, waiting: bool) -> None:
         st.info("הסידור מוסתר ולא ניתן להוריד אותו עד לבנייה ואימות של סידור תקין. "
                 "אפשר לבקש מהעוזר לבנות סידור מעודכן.")
         return
-    st.html(RULES)
     show_options(schedule_id, busy)
     tabs, legend = st.columns([1, 1], vertical_alignment="center")
     tabs.segmented_control("תצוגה", list(VIEWS), key="view", format_func=VIEWS.get, required=True,
@@ -425,8 +419,7 @@ def main() -> None:
     if chat:
         with chat, st.container(border=True, key="chat_card"):
             show_chat(config, busy)
-    st.caption("הנתונים מומצאים ואינם מבוססים על מפעל או על אנשים אמיתיים. אחרי זמן בלי שימוש "
-               "האפליקציה נרדמת, והטעינה הראשונה יכולה לקחת עשרות שניות.")
+    st.caption("אחרי זמן בלי שימוש האפליקציה נרדמת, והטעינה הראשונה יכולה לקחת עשרות שניות.")
 
 
 main()
