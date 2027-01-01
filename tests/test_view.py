@@ -52,6 +52,8 @@ def test_people_table_shows_the_role_of_each_shift() -> None:
         assert html.count('<tr class="p-') == 20
         assert 'class="work quality_inspector evening"' in html
         assert 'class="work machine_operator night"' in html
+        assert ">ערב</span>" in html or not by_role  # the whole word, not one letter
+        assert html.count(">לילה</th>") == (7 if by_role else 0)
         assert "2 מתוך" in html and '<td class="hours">16</td>' in html
 
 
