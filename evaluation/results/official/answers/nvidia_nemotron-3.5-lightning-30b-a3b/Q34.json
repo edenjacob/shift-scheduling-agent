@@ -1,0 +1,809 @@
+{
+ "case_id": "Q34",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:26:37+00:00",
+ "seconds": 33.55,
+ "requests": 7,
+ "provider_requests": [
+  {
+   "seconds": 7.9,
+   "finish_reason": "tool_calls",
+   "tokens": 1996
+  },
+  {
+   "seconds": 1.71,
+   "finish_reason": "tool_calls",
+   "tokens": 3293
+  },
+  {
+   "seconds": 5.17,
+   "finish_reason": "stop",
+   "tokens": 3517
+  },
+  {
+   "seconds": 9.2,
+   "finish_reason": "tool_calls",
+   "tokens": 4015
+  },
+  {
+   "seconds": 0.79,
+   "finish_reason": "tool_calls",
+   "tokens": 3600
+  },
+  {
+   "seconds": 1.38,
+   "finish_reason": "tool_calls",
+   "tokens": 5890
+  },
+  {
+   "seconds": 5.81,
+   "finish_reason": "stop",
+   "tokens": 6306
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "בנה סידור עבודה לשבוע הראשון.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "הסידור לשבוע הראשון מוכן ועבר את כל הבדיקות. הוא מוצג בטבלה שבאפליקציה.",
+   "displayed_text": "הסידור לשבוע הראשון מוכן ועבר את כל הבדיקות. הוא מוצג בטבלה שבאפליקציה.",
+   "replaced": false,
+   "requests": 3,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "solve_schedule",
+     "arguments": "{\"week_start\": \"2027-01-03\"}",
+     "result": {
+      "status": "solved",
+      "schedule_id": "S1",
+      "schedule": {
+       "2027-01-03": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "אולג פטרוב (E08)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "לינה חורי (E10)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        }
+       },
+       "2027-01-04": {
+        "evening": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "נועם אוחיון (E09)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "יוסי לוי (E07)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "איתי נחום (E14)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        }
+       },
+       "2027-01-05": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "לינה חורי (E10)",
+          "מרים עאסי (E15)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "יוסי לוי (E07)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        }
+       },
+       "2027-01-06": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "לינה חורי (E10)"
+         ],
+         "quality_inspector": [
+          "מרים עאסי (E15)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        }
+       },
+       "2027-01-07": {
+        "evening": {
+         "machine_operator": [
+          "יוסי לוי (E07)",
+          "אולג פטרוב (E08)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "שירה גבאי (E13)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        }
+       },
+       "2027-01-08": {
+        "evening": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "מרים עאסי (E15)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "טל רוזן (E12)",
+          "שירה גבאי (E13)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "לינה חורי (E10)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        }
+       },
+       "2027-01-09": {
+        "evening": {
+         "machine_operator": [
+          "עומר דיין (E11)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "שירה גבאי (E13)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "יוסי לוי (E07)"
+         ],
+         "quality_inspector": [
+          "מרים עאסי (E15)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        }
+       }
+      }
+     },
+     "automatic": false
+    },
+    {
+     "tool": "validate_schedule",
+     "arguments": "{\"schedule_id\": \"S1\"}",
+     "result": {
+      "schedule_id": "S1",
+      "valid": true,
+      "violations": []
+     },
+     "automatic": false
+    }
+   ]
+  },
+  {
+   "question": "עובד E07 לא יכול להגיע ביום חמישי 7.1 בערב. עדכן את הסידור.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "ביום חמישי 7.1, יוסי לוי (E07) לא יעבוד בערב, ולינה חורי (E10) תתפוס את מקומו. הסידור עודכן, אושר ועבר את כל הבדיקות. הוא מוצג בטבלה שבאפליקציה.",
+   "displayed_text": "ביום חמישי 7.1, יוסי לוי (E07) לא יעבוד בערב, ולינה חורי (E10) תתפוס את מקומו. הסידור עודכן, אושר ועבר את כל הבדיקות. הוא מוצג בטבלה שבאפליקציה.",
+   "replaced": false,
+   "requests": 4,
+   "automatic_tool_calls": 0,
+   "approvals": [
+    {
+     "requested": [
+      [
+       "E07",
+       "2027-01-07",
+       "evening",
+       false
+      ]
+     ],
+     "approved": [
+      [
+       "E07",
+       "2027-01-07",
+       "evening",
+       false
+      ]
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"E07\", \"date\": \"2027-01-07\", \"shift\": \"evening\", \"available\": false}",
+     "result": {
+      "status": "approved_by_user_and_saved",
+      "employee": "יוסי לוי (E07)",
+      "date": "2027-01-07",
+      "shifts": [
+       "evening"
+      ],
+      "available": false,
+      "next": "If the user asked only to update the availability, stop here. Otherwise continue now: solve_schedule, then validate_schedule"
+     },
+     "automatic": false
+    },
+    {
+     "tool": "solve_schedule",
+     "arguments": "{\"week_start\": \"2027-01-03\"}",
+     "result": {
+      "status": "solved",
+      "schedule_id": "S2",
+      "schedule": {
+       "2027-01-03": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "אולג פטרוב (E08)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "לינה חורי (E10)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        }
+       },
+       "2027-01-04": {
+        "evening": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "נועם אוחיון (E09)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "יוסי לוי (E07)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "איתי נחום (E14)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        }
+       },
+       "2027-01-05": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "לינה חורי (E10)",
+          "מרים עאסי (E15)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "יוסי לוי (E07)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        }
+       },
+       "2027-01-06": {
+        "evening": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "לינה חורי (E10)"
+         ],
+         "quality_inspector": [
+          "מרים עאסי (E15)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        }
+       },
+       "2027-01-07": {
+        "evening": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "לינה חורי (E10)"
+         ],
+         "quality_inspector": [
+          "בוריס קליין (E17)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "שירה גבאי (E13)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "עומר דיין (E11)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "יוסי לוי (E03)"
+         ]
+        }
+       },
+       "2027-01-08": {
+        "evening": {
+         "machine_operator": [
+          "נועם אוחיון (E09)",
+          "מרים עאסי (E15)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "טל רוזן (E12)",
+          "שירה גבאי (E13)"
+         ],
+         "quality_inspector": [
+          "יעל שחר (E20)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "אולג פטרוב (E08)",
+          "לינה חורי (E10)"
+         ],
+         "quality_inspector": [
+          "הדס ביטון (E18)"
+         ],
+         "shift_manager": [
+          "אבי מזרחי (E01)"
+         ]
+        }
+       },
+       "2027-01-09": {
+        "evening": {
+         "machine_operator": [
+          "עומר דיין (E11)",
+          "טל רוזן (E12)"
+         ],
+         "quality_inspector": [
+          "ראמי נסאר (E19)"
+         ],
+         "shift_manager": [
+          "רונית שגב (E02)"
+         ]
+        },
+        "morning": {
+         "machine_operator": [
+          "שירה גבאי (E13)",
+          "איתי נחום (E14)"
+         ],
+         "quality_inspector": [
+          "גלית אדרי (E16)"
+         ],
+         "shift_manager": [
+          "סאמר חדאד (E05)"
+         ]
+        },
+        "night": {
+         "machine_operator": [
+          "דנה פרץ (E06)",
+          "יוסי לוי (E07)"
+         ],
+         "quality_inspector": [
+          "מרים עאסי (E15)"
+         ],
+         "shift_manager": [
+          "מיכל ברק (E04)"
+         ]
+        }
+       }
+      },
+      "changes": {
+       "removed": [
+        {
+         "employee": "יוסי לוי (E07)",
+         "date": "2027-01-07",
+         "day": "יום חמישי 7.1",
+         "shift": "evening",
+         "skill": "machine_operator"
+        }
+       ],
+       "added": [
+        {
+         "employee": "לינה חורי (E10)",
+         "date": "2027-01-07",
+         "day": "יום חמישי 7.1",
+         "shift": "evening",
+         "skill": "machine_operator"
+        }
+       ]
+      },
+      "options": [
+       {
+        "option": 1,
+        "replacements": [
+         {
+          "date": "2027-01-07",
+          "day": "יום חמישי 7.1",
+          "shift": "evening",
+          "instead_of": "יוסי לוי (E07)",
+          "employee": "לינה חורי (E10)",
+          "manager_as_operator": false,
+          "swaps_last_12_months": {
+           "requested": 7,
+           "helped_others": 4
+          }
+         }
+        ],
+        "affected": [
+         {
+          "employee": "יוסי לוי (E07)",
+          "shifts_before": 4,
+          "shifts_after": 3,
+          "nights_before": 2,
+          "nights_after": 2
+         },
+         {
+          "employee": "לינה חורי (E10)",
+          "shifts_before": 4,
+          "shifts_after": 5,
+          "nights_before": 2,
+          "nights_after": 2
+         }
+        ]
+       },
+       {
+        "option": 2,
+        "replacements": [
+         {
+          "date": "2027-01-07",
+          "day": "יום חמישי 7.1",
+          "shift": "evening",
+          "instead_of": "יוסי לוי (E07)",
+          "employee": "דנה פרץ (E06)",
+          "manager_as_operator": false,
+          "swaps_last_12_months": {
+           "requested": 0,
+           "helped_others": 1
+          }
+         }
+        ],
+        "affected": [
+         {
+          "employee": "דנה פרץ (E06)",
+          "shifts_before": 5,
+          "shifts_after": 5,
+          "nights_before": 2,
+          "nights_after": 2
+         },
+         {
+          "employee": "יוסי לוי (E07)",
+          "shifts_before": 4,
+          "shifts_after": 4,
+          "nights_before": 2,
+          "nights_after": 2
+         }
+        ]
+       },
+       {
+        "option": 3,
+        "replacements": [
+         {
+          "date": "2027-01-07",
+          "day": "יום חמישי 7.1",
+          "shift": "evening",
+          "instead_of": "יוסי לוי (E07)",
+          "employee": "טל רוזן (E12)",
+          "manager_as_operator": false,
+          "swaps_last_12_months": {
+           "requested": 6,
+           "helped_others": 5
+          }
+         }
+        ],
+        "affected": [
+         {
+          "employee": "יוסי לוי (E07)",
+          "shifts_before": 4,
+          "shifts_after": 4,
+          "nights_before": 2,
+          "nights_after": 2
+         },
+         {
+          "employee": "טל רוזן (E12)",
+          "shifts_before": 5,
+          "shifts_after": 5,
+          "nights_before": 2,
+          "nights_after": 2
+         }
+        ]
+       }
+      ]
+     },
+     "automatic": false
+    },
+    {
+     "tool": "validate_schedule",
+     "arguments": "{\"schedule_id\": \"S2\"}",
+     "result": {
+      "schedule_id": "S2",
+      "valid": true,
+      "violations": []
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Turn 1: Reported a successful schedule; Explicit employee/date facts consistent with the recorded evidence; Turn 2: Reported a successful schedule; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

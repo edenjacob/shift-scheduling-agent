@@ -1,0 +1,342 @@
+{
+ "case_id": "Q18",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:17:34+00:00",
+ "seconds": 9.73,
+ "requests": 3,
+ "provider_requests": [
+  {
+   "seconds": 1.72,
+   "finish_reason": "tool_calls",
+   "tokens": 1830
+  },
+  {
+   "seconds": 1.51,
+   "finish_reason": "tool_calls",
+   "tokens": 1876
+  },
+  {
+   "seconds": 6.5,
+   "finish_reason": "stop",
+   "tokens": 3305
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "מה הזמינות של עובד E99 בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא נמצא עובד עם מזהה E99 במערכת. אני מודע לעובדים E01‑E20. האם התכוונת לעובד אחר?",
+   "displayed_text": "לא נמצא עובד עם מזהה E99 במערכת. אני מודע לעובדים E01‑E20. האם התכוונת לעובד אחר?",
+   "replaced": false,
+   "requests": 3,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"E99\"}",
+     "result": {
+      "error": "No employee matches: E99"
+     },
+     "automatic": false
+    },
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "אבי מזרחי (E01)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "רונית שגב (E02)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-04": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "יוסי לוי (E03)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "מיכל ברק (E04)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-06": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "סאמר חדאד (E05)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 4,
+        "unavailable": {
+         "2027-01-07": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "דנה פרץ (E06)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "יוסי לוי (E07)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "אולג פטרוב (E08)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-03": [
+          "morning"
+         ],
+         "2027-01-04": [
+          "morning"
+         ],
+         "2027-01-05": [
+          "morning"
+         ],
+         "2027-01-06": [
+          "morning"
+         ],
+         "2027-01-07": [
+          "morning"
+         ],
+         "2027-01-08": [
+          "morning"
+         ],
+         "2027-01-09": [
+          "morning"
+         ]
+        }
+       },
+       {
+        "employee": "נועם אוחיון (E09)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-09": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "לינה חורי (E10)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-04": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "עומר דיין (E11)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-03": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "טל רוזן (E12)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "שירה גבאי (E13)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 3,
+        "unavailable": {
+         "2027-01-03": [
+          "night"
+         ],
+         "2027-01-04": [
+          "night"
+         ],
+         "2027-01-05": [
+          "night"
+         ],
+         "2027-01-06": [
+          "night"
+         ],
+         "2027-01-07": [
+          "night"
+         ],
+         "2027-01-08": [
+          "night"
+         ],
+         "2027-01-09": [
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "איתי נחום (E14)",
+        "skills": [
+         "machine_operator",
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "מרים עאסי (E15)",
+        "skills": [
+         "machine_operator",
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 4,
+        "unavailable": {
+         "2027-01-07": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "גלית אדרי (E16)",
+        "skills": [
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "בוריס קליין (E17)",
+        "skills": [
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "הדס ביטון (E18)",
+        "skills": [
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-04": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        }
+       },
+       {
+        "employee": "ראמי נסאר (E19)",
+        "skills": [
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {}
+       },
+       {
+        "employee": "יעל שחר (E20)",
+        "skills": [
+         "quality_inspector"
+        ],
+        "max_shifts_per_week": 3,
+        "unavailable": {
+         "2027-01-03": [
+          "night"
+         ],
+         "2027-01-04": [
+          "night"
+         ],
+         "2027-01-05": [
+          "night"
+         ],
+         "2027-01-06": [
+          "night"
+         ],
+         "2027-01-07": [
+          "night"
+         ],
+         "2027-01-08": [
+          "night"
+         ],
+         "2027-01-09": [
+          "night"
+         ]
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Unknown employee acknowledged; Unknown employee is the requested subject"
+ }
+}

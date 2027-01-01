@@ -1,0 +1,303 @@
+{
+ "models": {
+  "nvidia/nemotron-3-ultra-550b-a55b": {
+   "successes": 27,
+   "runs": 34,
+   "wilson_95": [
+    0.632016119488364,
+    0.8965047310096808
+   ],
+   "categories": {
+    "regular": {
+     "successes": 11,
+     "runs": 13,
+     "wilson_95": [
+      0.5776536898051745,
+      0.9567418216419186
+     ]
+    },
+    "edge": {
+     "successes": 10,
+     "runs": 15,
+     "wilson_95": [
+      0.41713547738519774,
+      0.8482367556028526
+     ]
+    },
+    "no_answer": {
+     "successes": 6,
+     "runs": 6,
+     "wilson_95": [
+      0.6096657120978346,
+      1.0
+     ]
+    }
+   },
+   "median_seconds": 3.2800000000000002,
+   "requests_per_question": 2.4411764705882355,
+   "marks": {
+    "reliability": 3.9705882352941178,
+    "time": 5,
+    "quota": 5
+   },
+   "weighted": 4.176470588235294,
+   "automatic": {
+    "pass": 22,
+    "fail": 7,
+    "review": 5
+   },
+   "total_requests": 83,
+   "provider_failures": 4,
+   "answers_replaced_by_the_app": 6,
+   "disagreements": [],
+   "failures": [
+    {
+     "case_id": "Q09",
+     "automatic_status": "fail",
+     "automatic_reason": "Did not clearly say the assignments stayed unchanged; Mentioned employee is not supported by the requested change or tool results",
+     "manual_correct": false,
+     "manual_reason": "המציא החלפה שלא קרתה: איתי לא היה משובץ ב-5.1 בבוקר, והסידור לא השתנה.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q12",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "עדכן את הזמינות, אבל לא בנה את הסידור מחדש, ולכן אולג נשאר משובץ במשמרת שהוא לא זמין בה.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q15",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "עדכן את הזמינות, אבל לא בנה את הסידור מחדש, ולכן דנה נשארה משובצת בערב של 6.1 למרות שהיא לא זמינה.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q16",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "לא נבנה סידור תקין אחרי העדכון",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q20",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "עדכן את הזמינות, אבל לא בנה את הסידור מחדש ולא בדק אותו.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q24",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "עדכן את הזמינות, אבל לא ניסה לבנות את הסידור מחדש ולא דיווח שחסר מנהל משמרת ב-5.1.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q32",
+     "automatic_status": "fail",
+     "automatic_reason": "Explained the expected staffing shortage; Availability list contains a wrong employee",
+     "manual_correct": false,
+     "manual_reason": "חסר מידע חשוב",
+     "reviewer": "צוות הפרויקט"
+    }
+   ]
+  },
+  "nvidia/nemotron-3.5-lightning-30b-a3b": {
+   "successes": 29,
+   "runs": 34,
+   "wilson_95": [
+    0.6987194350454783,
+    0.9355055855521753
+   ],
+   "categories": {
+    "regular": {
+     "successes": 11,
+     "runs": 13,
+     "wilson_95": [
+      0.5776536898051745,
+      0.9567418216419186
+     ]
+    },
+    "edge": {
+     "successes": 12,
+     "runs": 15,
+     "wilson_95": [
+      0.5481455128483065,
+      0.9295245065301844
+     ]
+    },
+    "no_answer": {
+     "successes": 6,
+     "runs": 6,
+     "wilson_95": [
+      0.6096657120978346,
+      1.0
+     ]
+    }
+   },
+   "median_seconds": 15.52,
+   "requests_per_question": 2.8529411764705883,
+   "marks": {
+    "reliability": 4.264705882352941,
+    "time": 4,
+    "quota": 5
+   },
+   "weighted": 4.311764705882354,
+   "automatic": {
+    "pass": 17,
+    "fail": 3,
+    "review": 14
+   },
+   "total_requests": 97,
+   "provider_failures": 2,
+   "answers_replaced_by_the_app": 5,
+   "disagreements": [],
+   "failures": [
+    {
+     "case_id": "Q12",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "עדכן את הזמינות, אבל לא בנה את הסידור מחדש, ולכן אולג נשאר משובץ במשמרת שהוא לא זמין בה.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q16",
+     "automatic_status": "review",
+     "automatic_reason": "Schedule outcome not clearly described; Explicit employee/date facts consistent with the recorded evidence",
+     "manual_correct": false,
+     "manual_reason": "כתב \"אין שינויים נוספים\", אבל בסידור דנה ואיתי הוחלפו ביניהם והוא לא דיווח על כך.",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q20",
+     "automatic_status": "fail",
+     "automatic_reason": "Required model tool call missing; No solve of the requested week after the final approved edit",
+     "manual_correct": false,
+     "manual_reason": "לא נבדק האם הסידור תקין אחרי העדכון",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q31",
+     "automatic_status": "review",
+     "automatic_reason": "Schedule outcome not clearly described; Replacement clause contains additional unverified wording or names",
+     "manual_correct": false,
+     "manual_reason": "יש פרט שגוי",
+     "reviewer": "צוות הפרויקט"
+    },
+    {
+     "case_id": "Q32",
+     "automatic_status": "fail",
+     "automatic_reason": "Explained the expected staffing shortage; Availability list contains a wrong employee",
+     "manual_correct": false,
+     "manual_reason": "רשם שמיכל ברק לא זמינה ב-15.1 למרות שהיא זמינה, כלל את דנה פרץ בטעות, והשמיט את אולג פטרוב ויעל שחר.",
+     "reviewer": "צוות הפרויקט"
+    }
+   ]
+  }
+ },
+ "choice": {
+  "overlap": true,
+  "model": "nvidia/nemotron-3-ultra-550b-a55b"
+ },
+ "manual_only": {
+  "models": {
+   "nvidia/nemotron-3-ultra-550b-a55b": {
+    "successes": 27,
+    "runs": 34,
+    "wilson_95": [
+     0.632016119488364,
+     0.8965047310096808
+    ],
+    "categories": {
+     "regular": {
+      "successes": 11,
+      "runs": 13,
+      "wilson_95": [
+       0.5776536898051745,
+       0.9567418216419186
+      ]
+     },
+     "edge": {
+      "successes": 10,
+      "runs": 15,
+      "wilson_95": [
+       0.41713547738519774,
+       0.8482367556028526
+      ]
+     },
+     "no_answer": {
+      "successes": 6,
+      "runs": 6,
+      "wilson_95": [
+       0.6096657120978346,
+       1.0
+      ]
+     }
+    },
+    "median_seconds": 3.2800000000000002,
+    "requests_per_question": 2.4411764705882355,
+    "marks": {
+     "reliability": 3.9705882352941178,
+     "time": 5,
+     "quota": 5
+    },
+    "weighted": 4.176470588235294
+   },
+   "nvidia/nemotron-3.5-lightning-30b-a3b": {
+    "successes": 29,
+    "runs": 34,
+    "wilson_95": [
+     0.6987194350454783,
+     0.9355055855521753
+    ],
+    "categories": {
+     "regular": {
+      "successes": 11,
+      "runs": 13,
+      "wilson_95": [
+       0.5776536898051745,
+       0.9567418216419186
+      ]
+     },
+     "edge": {
+      "successes": 12,
+      "runs": 15,
+      "wilson_95": [
+       0.5481455128483065,
+       0.9295245065301844
+      ]
+     },
+     "no_answer": {
+      "successes": 6,
+      "runs": 6,
+      "wilson_95": [
+       0.6096657120978346,
+       1.0
+      ]
+     }
+    },
+    "median_seconds": 15.52,
+    "requests_per_question": 2.8529411764705883,
+    "marks": {
+     "reliability": 4.264705882352941,
+     "time": 4,
+     "quota": 5
+    },
+    "weighted": 4.311764705882354
+   }
+  },
+  "choice": {
+   "overlap": true,
+   "model": "nvidia/nemotron-3-ultra-550b-a55b"
+  },
+  "choice_would_change": false
+ }
+}

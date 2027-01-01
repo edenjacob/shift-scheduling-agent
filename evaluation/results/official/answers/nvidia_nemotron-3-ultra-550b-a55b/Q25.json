@@ -1,0 +1,50 @@
+{
+ "case_id": "Q25",
+ "category": "clarification",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:22:07+00:00",
+ "seconds": 2.01,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.19,
+   "finish_reason": "tool_calls",
+   "tokens": 1829
+  },
+  {
+   "seconds": 0.82,
+   "finish_reason": "stop",
+   "tokens": 1915
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "מתי יוסי לא יכול לעבוד בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "יש שני עובדים בשם יוסי:\n- יוסי לוי (E03) – מנהל משמרת\n- יוסי לוי (E07) – מפעיל מכונות\n\nאיזה מהם התכוונת?",
+   "displayed_text": "יש שני עובדים בשם יוסי:\n- יוסי לוי (E03) – מנהל משמרת\n- יוסי לוי (E07) – מפעיל מכונות\n\nאיזה מהם התכוונת?",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"יוסי\"}",
+     "result": {
+      "error": "Several employees match, ask the user which one: יוסי לוי (E03) shift_manager, יוסי לוי (E07) machine_operator"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Requested the missing clarification; Clarification wording is checked separately"
+ }
+}

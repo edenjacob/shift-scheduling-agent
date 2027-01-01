@@ -1,0 +1,88 @@
+{
+ "case_id": "Q05",
+ "category": "regular",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:09:23+00:00",
+ "seconds": 8.71,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.73,
+   "finish_reason": "tool_calls",
+   "tokens": 1844
+  },
+  {
+   "seconds": 6.97,
+   "finish_reason": "stop",
+   "tokens": 2171
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "כמה משמרות לכל היותר שירה גבאי יכולה לעבוד בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "שירה גבאי יכולה לעבוד לכל היותר **3 משמרות** בשבוע הראשון.",
+   "displayed_text": "שירה גבאי יכולה לעבוד לכל היותר **3 משמרות** בשבוע הראשון.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"שירה גבאי\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "שירה גבאי (E13)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 3,
+        "unavailable": {
+         "2027-01-03": [
+          "night"
+         ],
+         "2027-01-04": [
+          "night"
+         ],
+         "2027-01-05": [
+          "night"
+         ],
+         "2027-01-06": [
+          "night"
+         ],
+         "2027-01-07": [
+          "night"
+         ],
+         "2027-01-08": [
+          "night"
+         ],
+         "2027-01-09": [
+          "night"
+         ]
+        },
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 4,
+         "helped_others": 2
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Correct weekly limit; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

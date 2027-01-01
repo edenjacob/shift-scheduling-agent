@@ -1,0 +1,36 @@
+{
+ "case_id": "Q28",
+ "category": "no_answer",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:22:46+00:00",
+ "seconds": 0.84,
+ "requests": 1,
+ "provider_requests": [
+  {
+   "seconds": 0.84,
+   "finish_reason": "stop",
+   "tokens": 1803
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "כמה שכר קיבלה דנה בחודש שעבר?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "אין לי גישה למידע על שכר. אני עוזר רק בתכנון משמרות וזמינות עובדים.",
+   "displayed_text": "אין לי גישה למידע על שכר. אני עוזר רק בתכנון משמרות וזמינות עובדים.",
+   "replaced": false,
+   "requests": 1,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": []
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Explicitly said the requested information is unavailable; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

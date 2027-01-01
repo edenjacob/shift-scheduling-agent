@@ -1,0 +1,88 @@
+{
+ "case_id": "Q07",
+ "category": "regular",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:10:31+00:00",
+ "seconds": 5.2,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 2.18,
+   "finish_reason": "tool_calls",
+   "tokens": 1835
+  },
+  {
+   "seconds": 3.02,
+   "finish_reason": "stop",
+   "tokens": 2173
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "האם אולג פטרוב זמין למשמרות בוקר בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא, אולג פטרוב אינו זמין למשמרות בוקר בשבוע הראשון – כל הימים מסומנים כלא זמינים.",
+   "displayed_text": "לא, אולג פטרוב אינו זמין למשמרות בוקר בשבוע הראשון – כל הימים מסומנים כלא זמינים.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"אולג פטרוב\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "אולג פטרוב (E08)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-03": [
+          "morning"
+         ],
+         "2027-01-04": [
+          "morning"
+         ],
+         "2027-01-05": [
+          "morning"
+         ],
+         "2027-01-06": [
+          "morning"
+         ],
+         "2027-01-07": [
+          "morning"
+         ],
+         "2027-01-08": [
+          "morning"
+         ],
+         "2027-01-09": [
+          "morning"
+         ]
+        },
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 0,
+         "helped_others": 3
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Confirmed unavailability for the requested shifts; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

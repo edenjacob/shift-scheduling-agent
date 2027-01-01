@@ -1,0 +1,66 @@
+{
+ "case_id": "Q02",
+ "category": "regular",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:08:45+00:00",
+ "seconds": 3.15,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.02,
+   "finish_reason": "tool_calls",
+   "tokens": 1842
+  },
+  {
+   "seconds": 2.13,
+   "finish_reason": "stop",
+   "tokens": 2146
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "האם דנה פרץ זמינה ביום שלישי 5.1 בערב?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "כן, דנה פרץ זמינה ביום שלישי 5.1 בערב. אין לה מגבלות זמינות לאותו יום.",
+   "displayed_text": "כן, דנה פרץ זמינה ביום שלישי 5.1 בערב. אין לה מגבלות זמינות לאותו יום.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"דנה פרץ\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "דנה פרץ (E06)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {},
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 0,
+         "helped_others": 1
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Correct availability; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

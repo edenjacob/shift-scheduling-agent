@@ -1,0 +1,66 @@
+{
+ "case_id": "Q22",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:19:07+00:00",
+ "seconds": 57.33,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 40.86,
+   "finish_reason": "tool_calls",
+   "tokens": 1843
+  },
+  {
+   "seconds": 16.47,
+   "finish_reason": "stop",
+   "tokens": 2015
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "מה הזמינות של עובד E07 בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "יוסי לוי (E07) פנוי בכל המשמרות בשבוע הראשון, ואין לו הגבלות. הוא יכול לעבוד עד 5 משמרות שבועיות. נכון לעכשיו, הוא לא משובץ לאף משמרת.",
+   "displayed_text": "יוסי לוי (E07) פנוי בכל המשמרות בשבוע הראשון, ואין לו הגבלות. הוא יכול לעבוד עד 5 משמרות שבועיות. נכון לעכשיו, הוא לא משובץ לאף משמרת.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"E07\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "יוסי לוי (E07)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {},
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 3,
+         "helped_others": 3
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "review",
+  "correct": null,
+  "structural_errors": [],
+  "text_reason": "Mixed availability claims; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

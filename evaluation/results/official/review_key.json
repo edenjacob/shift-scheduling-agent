@@ -1,0 +1,274 @@
+{
+ "R01": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q05"
+ ],
+ "R02": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q06"
+ ],
+ "R03": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q16"
+ ],
+ "R04": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q22"
+ ],
+ "R05": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q32"
+ ],
+ "R06": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q18"
+ ],
+ "R07": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q31"
+ ],
+ "R08": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q23"
+ ],
+ "R09": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q20"
+ ],
+ "R10": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q17"
+ ],
+ "R11": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q25"
+ ],
+ "R12": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q06"
+ ],
+ "R13": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q18"
+ ],
+ "R14": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q27"
+ ],
+ "R15": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q26"
+ ],
+ "R16": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q30"
+ ],
+ "R17": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q29"
+ ],
+ "R18": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q28"
+ ],
+ "R19": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q10"
+ ],
+ "R20": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q09"
+ ],
+ "R21": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q14"
+ ],
+ "R22": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q13"
+ ],
+ "R23": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q05"
+ ],
+ "R24": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q34"
+ ],
+ "R25": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q31"
+ ],
+ "R26": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q11"
+ ],
+ "R27": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q20"
+ ],
+ "R28": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q22"
+ ],
+ "R29": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q14"
+ ],
+ "R30": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q15"
+ ],
+ "R31": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q33"
+ ],
+ "R32": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q30"
+ ],
+ "R33": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q19"
+ ],
+ "R34": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q11"
+ ],
+ "R35": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q23"
+ ],
+ "R36": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q04"
+ ],
+ "R37": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q25"
+ ],
+ "R38": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q21"
+ ],
+ "R39": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q28"
+ ],
+ "R40": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q07"
+ ],
+ "R41": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q01"
+ ],
+ "R42": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q26"
+ ],
+ "R43": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q27"
+ ],
+ "R44": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q32"
+ ],
+ "R45": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q04"
+ ],
+ "R46": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q01"
+ ],
+ "R47": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q08"
+ ],
+ "R48": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q19"
+ ],
+ "R49": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q12"
+ ],
+ "R50": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q16"
+ ],
+ "R51": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q03"
+ ],
+ "R52": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q34"
+ ],
+ "R53": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q13"
+ ],
+ "R54": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q21"
+ ],
+ "R55": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q08"
+ ],
+ "R56": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q33"
+ ],
+ "R57": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q02"
+ ],
+ "R58": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q03"
+ ],
+ "R59": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q07"
+ ],
+ "R60": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q17"
+ ],
+ "R61": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q15"
+ ],
+ "R62": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q02"
+ ],
+ "R63": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q10"
+ ],
+ "R64": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q12"
+ ],
+ "R65": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q24"
+ ],
+ "R66": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q09"
+ ],
+ "R67": [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "Q24"
+ ],
+ "R68": [
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "Q29"
+ ]
+}

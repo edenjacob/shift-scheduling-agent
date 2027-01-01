@@ -1,0 +1,86 @@
+{
+ "case_id": "Q21",
+ "category": "edge",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:18:47+00:00",
+ "seconds": 4.62,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.07,
+   "finish_reason": "tool_calls",
+   "tokens": 1927
+  },
+  {
+   "seconds": 3.52,
+   "finish_reason": "stop",
+   "tokens": 1998
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "עדכן רק את הזמינות של דנה פרץ ביום שלישי 5.1 בבוקר כך שלא תהיה זמינה, בלי לבנות או לשנות את הסידור.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "הזמינות של דנה פרץ (E06) עודכנה: היא לא זמינה בבוקר יום שלישי 5.1. הסידור לא נבנה ולא שונה.",
+   "displayed_text": "הזמינות של דנה פרץ (E06) עודכנה: היא לא זמינה בבוקר יום שלישי 5.1. הסידור לא נבנה ולא שונה.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 1,
+   "approvals": [
+    {
+     "requested": [
+      [
+       "E06",
+       "2027-01-05",
+       "morning",
+       false
+      ]
+     ],
+     "approved": [
+      [
+       "E06",
+       "2027-01-05",
+       "morning",
+       false
+      ]
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"דנה פרץ\", \"date\": \"2027-01-05\", \"shift\": \"morning\", \"available\": false}",
+     "result": {
+      "status": "approved_by_user_and_saved",
+      "employee": "דנה פרץ (E06)",
+      "date": "2027-01-05",
+      "shifts": [
+       "morning"
+      ],
+      "available": false,
+      "next": "If the user asked only to update the availability, stop here. Otherwise continue now: solve_schedule, then validate_schedule"
+     },
+     "automatic": false
+    },
+    {
+     "tool": "validate_schedule",
+     "arguments": "{\"schedule_id\": \"S1\"}",
+     "result": {
+      "schedule_id": "S1",
+      "valid": true,
+      "violations": []
+     },
+     "automatic": true
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Confirmed availability-only update; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

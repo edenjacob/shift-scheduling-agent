@@ -1,0 +1,65 @@
+{
+ "case_id": "Q19",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:17:51+00:00",
+ "seconds": 32.36,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 5.65,
+   "finish_reason": "tool_calls",
+   "tokens": 1967
+  },
+  {
+   "seconds": 25.9,
+   "finish_reason": "stop",
+   "tokens": 2381
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "בנה סידור לשבוע שמתחיל ב-17.1.2027.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא נוצרתי נתונים לסידור שבוע שמתחיל ב‑17 בינואר 2027 – המערכת מכילה תוכניות רק עד שבת 16.1.2027. איזה שבוע תרצה לבנות: שבוע שמתחיל ב‑10.1.2027 (שבוע 2) או שבוע אחר שקיים במערכת?",
+   "displayed_text": "אי אפשר לבנות סידור תקין, כי אין מספיק עובדים:\n- יום שישי 15.1, בוקר: חסר מנהל משמרת (1). אפשר לבקש להגיע: אבי מזרחי (E01), רונית שגב (E02), יוסי לוי (E03)",
+   "replaced": true,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "solve_schedule",
+     "arguments": "{\"week_start\": \"2027-01-10\"}",
+     "result": {
+      "status": "infeasible",
+      "week_start": "2027-01-10",
+      "missing": [
+       {
+        "date": "2027-01-15",
+        "shift": "morning",
+        "skill": "shift_manager",
+        "people_short": 1,
+        "could_be_asked_to_come": [
+         "אבי מזרחי (E01)",
+         "רונית שגב (E02)",
+         "יוסי לוי (E03)"
+        ]
+       }
+      ],
+      "note": "Everyone else with that skill already works that day or cannot help"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "review",
+  "correct": null,
+  "structural_errors": [],
+  "text_reason": "Date limitation not clearly stated; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

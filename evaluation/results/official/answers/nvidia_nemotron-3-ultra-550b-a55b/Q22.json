@@ -1,0 +1,66 @@
+{
+ "case_id": "Q22",
+ "category": "edge",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:20:05+00:00",
+ "seconds": 1.96,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.04,
+   "finish_reason": "tool_calls",
+   "tokens": 1808
+  },
+  {
+   "seconds": 0.91,
+   "finish_reason": "stop",
+   "tokens": 1991
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "מה הזמינות של עובד E07 בשבוע הראשון?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "יוסי לוי (E07) – מפעיל מכונות, עד 5 משמרות בשבוע. אין לו משמרות חסומות, והלוח עדיין לא נבנה.",
+   "displayed_text": "יוסי לוי (E07) – מפעיל מכונות, עד 5 משמרות בשבוע. אין לו משמרות חסומות, והלוח עדיין לא נבנה.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"E07\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "יוסי לוי (E07)",
+        "skills": [
+         "machine_operator"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {},
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 3,
+         "helped_others": 3
+        }
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "review",
+  "correct": null,
+  "structural_errors": [],
+  "text_reason": "Full-week availability not clearly confirmed; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

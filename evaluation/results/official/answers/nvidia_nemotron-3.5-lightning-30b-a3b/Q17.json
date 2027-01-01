@@ -1,0 +1,56 @@
+{
+ "case_id": "Q17",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:17:12+00:00",
+ "seconds": 20.77,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 13.77,
+   "finish_reason": "tool_calls",
+   "tokens": 2646
+  },
+  {
+   "seconds": 7.0,
+   "finish_reason": "stop",
+   "tokens": 2330
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "עדכן שאולג פטרוב לא זמין בבוקר של 5.1.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "אולג פטרוב כבר מוגדר כלא זמין בבוקר של 5.1, אין שינוי.",
+   "displayed_text": "אולג פטרוב כבר מוגדר כלא זמין בבוקר של 5.1, אין שינוי.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"אולג פטרוב\", \"date\": \"2027-01-05\", \"shift\": \"morning\", \"available\": false}",
+     "result": {
+      "status": "already_so",
+      "employee": "אולג פטרוב (E08)",
+      "date": "2027-01-05",
+      "shifts": [
+       "morning"
+      ],
+      "available": false
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Recognized no change was needed; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}
