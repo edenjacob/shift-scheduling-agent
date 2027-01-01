@@ -20,6 +20,7 @@
 .st-key-header [data-testid="stHeading"] *, .st-key-header label p { color: #FFFFFF; }
 .st-key-header [data-testid="stHeading"] h1 { line-height: 1.3; margin: 0; }
 .st-key-header button[role="radio"] { background: transparent !important; border-color: #7C8BBE !important; }
+.st-key-header button[role="radio"] p { direction: ltr; unicode-bidi: isolate; }  /* 3.1 – 9.1, left to right */
 .st-key-header button[role="radio"] * { color: #FFFFFF !important; }
 .st-key-header button[aria-checked="true"] { background: #FFFFFF !important; }
 .st-key-header button[aria-checked="true"] * { color: #1B2A5C !important; font-weight: 700; }
@@ -86,10 +87,25 @@
   background: var(--shift); border-right: 6px solid var(--role); }
 .work.new { box-shadow: 0 0 0 2px #1B2A5C; }
 .work em { font-weight: 700; color: #1B2A5C; line-height: 1.2; }
-.roles .work { background: var(--role); color: #FFFFFF; border: 0; font-weight: 700; }
+.roles { container-type: inline-size; }
+.roles .first { width: 126px; }
+.roles .n, .roles .hours { width: 62px; }
+.roles td.d { padding-inline: 1px; }
+.roles .work { background: var(--role); color: #FFFFFF; border: 0; padding-inline: 0; }
+.roles .work, .roles thead tr + tr th { font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.roles thead tr + tr th { padding-inline: 0; }
 .roles .work.new { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #1B2A5C; }
 .roles .edge { border-right: 2px solid #A9B2C6; }
 .roles thead tr + tr th { background: #E9EDF6; color: #1B2A5C; border-color: #DDE2EC; }
+/* 21 columns of words: smaller text on a small laptop, and sideways when even that does not fit */
+@container (min-width: 600px) and (max-width: 890px) {
+  .roles .work, .roles thead tr + tr th { font-size: 11px; }
+}
+@container (min-width: 600px) and (max-width: 800px) {
+  .roles .work, .roles thead tr + tr th { writing-mode: vertical-rl; font-size: 14px; }
+  .roles thead tr + tr th { height: 44px; }
+  .roles .work { margin: auto; padding: 4px 0; }
+}
 
 /* Employee card */
 .card[popover] { direction: rtl; inset: auto 1.5rem 1rem; width: auto; margin: 0; border: 0;
@@ -125,6 +141,8 @@
   .st-key-days { display: flex; }
   .schedule .d:not(.on), .people .hours { display: none; }
   .people .first { width: 118px; }
+  .roles .work, .roles thead tr + tr th { font-size: 15px; }
+  .roles .n { width: 78px; }
   .schedule .name { min-height: 34px; }
   [class*="st-key-bar_"] { flex-wrap: wrap; }
 }

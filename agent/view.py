@@ -151,7 +151,7 @@ def people_table(plant: Plant, week_start: str, schedule: list[Assignment],
                         continue
                     note, name = notes.get(a), SHIFT_NAMES[a.shift]
                     title = " – ".join(filter(None, (name, SKILL_NAMES[a.skill], note)))
-                    text = name[0] if by_role else f'<b class="icon {a.shift}"></b>{name}'
+                    text = name if by_role else f'<b class="icon {a.shift}"></b>{name}'
                     text += "<em>שונה</em>" if note and not by_role else ""
                     cells.append(f'<td class="{css}"><span class="work {a.skill} {a.shift}'
                                  f'{" new" if note else ""}" title="{escape(title)}">{text}</span></td>')
@@ -165,8 +165,8 @@ def people_table(plant: Plant, week_start: str, schedule: list[Assignment],
     head = _head("עובד/ת", week_start, open_day, len(SHIFTS) if by_role else 1, extra)
     if by_role:
         head += "<tr>" + "".join(
-            f'<th class="d {"on" if i == open_day else ""}" title="{SHIFT_NAMES[s]}">'
-            f"{SHIFT_NAMES[s][0]}</th>" for i in range(len(days)) for s in SHIFTS) + "</tr>"
+            f'<th class="d {"on" if i == open_day else ""}">'
+            f"{SHIFT_NAMES[s]}</th>" for i in range(len(days)) for s in SHIFTS) + "</tr>"
     return _page(plant, schedule, "people roles" if by_role else "people", head, rows)
 
 
