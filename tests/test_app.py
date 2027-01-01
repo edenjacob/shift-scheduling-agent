@@ -43,6 +43,10 @@ def press(app: AppTest, label: str) -> AppTest:
     return app
 
 
+def proposals(app: AppTest) -> int:
+    return sum("הסידור הזה הוא הצעה" in i.value for i in app.info)
+
+
 def labels(app: AppTest) -> list[str]:
     return [b.label for b in app.button]
 
@@ -78,6 +82,8 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert "מי יחליף את דנה פרץ ביום שלישי 5.1, משמרת ערב?" in [h.value for h in app.subheader]
     assert "לעומת הגרסה הקודמת" in html(app) and "במקום דנה פרץ" in html(app)
     assert saved == []
+    assert "שינויים נוספים בסידור" in html(app)
+    assert proposals(app) == 1  # also when the model says that the schedule was approved
     assert "מוצגת עכשיו" in labels(app)  # shown first, but nobody chose it
     press(app, "בחירה באפשרות 2")
     assert "✔ נבחרה" in labels(app) and "מוצגת עכשיו" not in labels(app)
@@ -89,6 +95,22 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     press(app, "אשר סידור")
     assert saved == ["S3"]
     assert app.session_state["history"][-1]["text"] == "✔ הסידור אושר ונשמר."
+
+
+def test_only_an_unapproved_new_schedule_is_called_a_proposal(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str], tmp_path: Path
+) -> None:
+    monkeypatch.setattr(Toolbox, "save_schedule", lambda self, i, folder: SAVE(self, i, tmp_path))
+    app = open_app(monkeypatch, say("שלום"), use(DANA_OFF),
+                   use(("solve_schedule", {"week_start": WEEK})), say("הסידור עודכן ואושר"))
+    app.chat_input[0].set_value("מה המצב?").run()
+    assert proposals(app) == 0  # no schedule was built
+    app.chat_input[0].set_value("דנה לא זמינה").run()
+    assert proposals(app) == 0  # the change itself still waits
+    press(app, "אשר")
+    assert proposals(app) == 1
+    press(app, "אשר סידור")
+    assert proposals(app) == 0
 
 
 def test_approving_before_any_question_keeps_the_examples(

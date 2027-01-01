@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 
 from agent import shortage, view
 from agent.config import Config, load_config
+from agent.excel import schedule_xlsx
 from agent.loop import Agent, Turn, make_client
 from agent.plant import Assignment, load_plant
 from agent.solver import solve
@@ -27,6 +28,7 @@ EXAMPLES = (
     "מי לא זמין ביום שישי 15.1.2027, והאם עדיין אפשר לאייש את כל המשמרות באותו שבוע?",
     "מתי יוסי לא יכול לעבוד בשבוע הראשון?",
 )
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 VIEWS = {"shift": "לפי משמרות", "people": "לפי עובדים", "role": "לפי תפקיד"}
 LEGEND = """<div class="legend"><span>תפקיד:</span>
 <span><i class="shift_manager"></i>מנהל משמרת</span>
@@ -119,6 +121,15 @@ def show_sidebar(config: Config, busy: bool) -> None:
         st.caption("החלפת מודל מתחילה שיחה חדשה.")
 
 
+def is_proposal(steps: list) -> bool:
+    """Tell if this answer built a current schedule that is not approved yet."""
+    box = state.toolbox
+    built = {s.result["schedule_id"] for s in steps
+             if s.tool == "solve_schedule" and s.result.get("status") == "solved"}
+    return any(i in built and box.approved.get(week) != i and not box.violations(i)
+               for week, i in box.current.items())
+
+
 def show_steps(steps: list) -> None:
     if not steps:
         return
@@ -154,6 +165,8 @@ def show_chat(config: Config, busy: bool) -> None:
                     st.warning(message["text"])
                 else:
                     st.markdown(message["text"])
+                if is_proposal(message.get("steps", [])):
+                    st.info("הסידור הזה הוא הצעה. הוא יאושר רק אחרי לחיצה על **אשר סידור**.")
                 show_steps(message.get("steps", []))
         if busy:
             with st.chat_message("assistant"), st.status("העוזר חושב. זה יכול לקחת עד דקה…") as box:
@@ -320,7 +333,10 @@ def show_options(schedule_id: str, busy: bool) -> None:
         shown = option_id == schedule_id
         with column, st.container(border=True,
                                   key=f"option_card_{number}{'_chosen' if shown else ''}"):
-            st.html(view.option_html(box.plant, options[number - 1]))
+            option, schedule = options[number - 1], box.schedules[option_id][1]
+            before = box.schedules[box.previous(option_id)][1]
+            more = view.more_changes(box.plant, option, schedule, before)
+            st.html(view.option_html(box.plant, option, more))
             label = "✔ נבחרה" if state.chosen == option_id else "מוצגת עכשיו"
             st.button(label if shown else f"בחירה באפשרות {number}",
                       key=f"option_{number}", on_click=choose_option, args=(option_id, number),
@@ -349,8 +365,11 @@ def show_bar(schedule_id: str, busy: bool) -> None:
         detail = f" · {' · '.join(parts)}" if parts else ""
         st.html(f'<div class="bar"><b>{label}</b>{detail}</div>')
         if not broken:
-            st.download_button("הורדה לאקסל (CSV)", box.schedule_csv(schedule_id), disabled=busy,
-                               file_name=f"schedule_{week}.csv", mime="text/csv")
+            # The file is written only when the button is pressed
+            file = partial(schedule_xlsx, box.plant, week, schedule,
+                           box.schedules[old_id][1] if old_id else None, set(state.agreed), done)
+            st.download_button("הורדה לאקסל", file, disabled=busy, file_name=f"schedule_{week}.xlsx",
+                               mime=XLSX)
         st.button("הסידור אושר ונשמר ✔" if done and not broken else "אשר סידור", type="primary",
                   on_click=approve_schedule, args=(schedule_id,),
                   disabled=busy or done or broken)

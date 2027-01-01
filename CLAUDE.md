@@ -5,11 +5,12 @@ fictional plastics plant, and updates it when something changes. One agent, one 
 `get_availability`, `update_availability`, `solve_schedule`, `validate_schedule`.
 
 ## Stack
-Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
+Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, openpyxl, pytest, ruff.
 
 ## Structure
-- `agent/`: configuration, tools, the agent loop, `view.py` (Hebrew text and the tables) and
-  `shortage.py` (where a shortage can be handled, for the screen only)
+- `agent/`: configuration, tools, the agent loop, `view.py` (Hebrew text and the tables),
+  `excel.py` (the same tables as an Excel file) and `shortage.py` (where a shortage can be handled,
+  for the screen only)
 - `data/`: `generate.py` (fixed seed) and the CSV files
 - `evaluation/`: questions, success rule, `run.py` (runs both models), `report.py` (blind review and
   summary) and `results/` (every answer, created by the run)
@@ -38,7 +39,10 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
 11. The same schedule has three tables: by shift, by employee (coloured by shift) and by role
     (coloured by the role in each shift). A partial or outdated invalid schedule is never shown.
     If a change makes the current schedule invalid, the interface hides its tables, options and
-    CSV export, and keeps the violations and rebuild guidance visible until a valid schedule exists.
+    Excel export, and keeps the violations and rebuild guidance visible until a valid schedule exists.
+12. Each replacement option also lists who else moves (`more_changes` in `view.py`), from the
+    difference between the schedules. An answer that built a schedule carries a fixed line saying it
+    is a proposal, until the manager approves it, because a model may write that it was approved.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`
