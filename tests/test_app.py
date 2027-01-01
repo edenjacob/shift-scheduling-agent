@@ -55,7 +55,7 @@ def test_opens_with_a_valid_schedule_and_examples(
     monkeypatch: pytest.MonkeyPatch, saved: list[str]
 ) -> None:
     app = open_app(monkeypatch, say("שלום"))
-    assert "אין הפרות" in html(app)
+    assert "סידור תקין" in html(app)
     assert "21/21" in html(app)
     assert 3 <= sum("2027" in label or "יוסי" in label for label in labels(app)) <= 5
     assert app.selectbox[0].options == ["big", "small"]
@@ -78,11 +78,27 @@ def test_change_waits_for_approval_then_updates_the_schedule(
     assert "מי יחליף את דנה פרץ ביום שלישי 5.1, משמרת ערב?" in [h.value for h in app.subheader]
     assert "לעומת הגרסה הקודמת" in html(app) and "במקום דנה פרץ" in html(app)
     assert saved == []
+    assert "מוצגת עכשיו" in labels(app)  # shown first, but nobody chose it
     press(app, "בחירה באפשרות 2")
+    assert "✔ נבחרה" in labels(app) and "מוצגת עכשיו" not in labels(app)
+    assert "במקום דנה פרץ. הטבלה עודכנה" in app.session_state["history"][-1]["text"]
     assert app.session_state["toolbox"].current[WEEK] == "S3"
     assert saved == []  # choosing is not approving
+    order = labels(app)
+    assert order.index("אשר סידור") > order.index("✔ נבחרה")  # approve under the options
     press(app, "אשר סידור")
     assert saved == ["S3"]
+    assert app.session_state["history"][-1]["text"] == "✔ הסידור אושר ונשמר."
+
+
+def test_approving_before_any_question_keeps_the_examples(
+    monkeypatch: pytest.MonkeyPatch, saved: list[str]
+) -> None:
+    app = open_app(monkeypatch)
+    examples = [label for label in labels(app) if "2027" in label]
+    press(app, "אשר סידור")
+    assert saved == ["S1"]
+    assert examples and set(examples) <= set(labels(app))
 
 
 def test_two_users_do_not_overwrite_each_others_approved_schedule(

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>עוזר שיבוץ משמרות</title>
+  <meta name="description" content="סוכן AI שבונה ומעדכן סידור עבודה שבועי לפי בקשה בעברית, ובודק כל סידור לפני שהוא מוצג.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma-rtl.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+  <link rel="stylesheet" href="static/page.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <p class="name">עוזר שיבוץ משמרות</p>
+      <h1 class="title is-1">שיבוץ משמרות חכם, גם&nbsp;כשהתוכניות משתנות</h1>
+      <p class="lead">סוכן AI שמשבץ עובדים למשמרות לפי הזמינות, ההכשרות והמנוחה שלהם, ומעדכן את הסידור לפי בקשה בעברית</p>
+      <p class="authors">עדן יעקב · תבל יפת</p>
+      <p class="course">המחלקה להנדסת תעשייה וניהול | אוניברסיטת אריאל</p>
+      <p class="course">פרויקט גמר, מודלי שפה וסוכנים ממוחשבים</p>
+      <nav class="buttons is-centered" aria-label="קישורים">
+        <a class="button is-rounded main" href="https://shift-scheduling-agent-9sxx8emnffpk45eheh5tsg.streamlit.app/">לאפליקציה</a>
+        <a class="button is-rounded" href="https://github.com/edenjacob/shift-scheduling-agent">קוד ב-GitHub</a>
+        <!-- להשלמה: href="static/report.pdf" -->
+        <span class="button is-rounded soon">דוח (PDF) – בקרוב</span>
+      </nav>
+      <p class="sleep">האפליקציה פועלת על שרת חינמי ונרדמת כשלא משתמשים בה. הטעינה הראשונה יכולה לקחת כמה דקות.</p>
+    </div>
+    <dl class="facts">
+      <div><dd>20</dd><dt>עובדים</dt></div>
+      <div><dd>84</dd><dt>שיבוצים בשבוע</dt></div>
+      <div><dd>4</dd><dt>כלים לסוכן</dt></div>
+      <div><dd>34</dd><dt>תרחישי בדיקה</dt></div>
+    </dl>
+    <img class="shot" src="static/app.png" width="1366" height="862"
+         alt="מסך האפליקציה: סידור שבועי תקין לצד שיחה עם העוזר">
+  </div>
+</header>
+
+<main>
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">סרטון הדגמה</h2>
+      <!-- להשלמה: להחליף את התיבה ב-iframe של הסרטון, 3–5 דקות -->
+      <div class="slot video">כאן יופיע הסרטון</div>
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">בעיה אמיתית מרצפת הייצור</h2>
+      <div class="story">
+        <div>
+          <p>במפעל שעובד 24 שעות ביממה צריך לאייש 21 משמרות בכל שבוע. בכל משמרת חייבים להיות מנהל משמרת, שני מפעילי מכונות ומבקר איכות. מנהל הייצור צריך לשבץ רק עובדים פנויים ומוסמכים, לשמור על מנוחה בין משמרות ולא לעבור את המכסה של אף אחד.</p>
+          <p>גם כשהסידור כבר מוכן, ביטול אחד יכול לשבש אותו. הסוכן בונה את הסידור, מעדכן אותו ובודק אותו. ההחלטה נשארת של המנהל.</p>
+          <p class="note">לפרויקט יצרנו מפעל פלסטיק דמיוני. כל הנתונים סינתטיים.</p>
+        </div>
+        <figure>
+          <blockquote>״ביטול ברגע האחרון יוצר לחץ וחוסר ודאות. ברגע אחד, סידור שהשקעתי בו זמן ומחשבה הופך בחלקו ללא רלוונטי.״</blockquote>
+          <figcaption>מניסיון של מנהלת ייצור</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">איך זה עובד</h2>
+      <ol class="steps">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/></svg><h3><span>המנהל</span> כותב מה צריך</h3><p>״טל רוזן לא יכול לעבוד ביום שישי בבוקר״</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.8 2.8L16 9.5"/></svg><h3><span>מודל השפה</span> מבין את הבקשה</h3><p>לפני שינוי בזמינות של עובד, הוא מציג מה הבין ומחכה לאישור.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg><h3><span>תוכנת אופטימיזציה</span> משבצת את העובדים</h3><p>מחפשת סידור מלא שעומד בכללים, ומנסה לחלק את הלילות באופן הוגן. בעדכון היא מנסה לשנות כמה שפחות.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-2.9 8-7 10-4.1-2-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.2 10"/></svg><h3><span>קוד נפרד</span> בודק את הסידור</h3><p>מול כל הכללים. כשאין פתרון, מוסבר מה חסר.</p></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.6 2.6-6 6-6 1.5 0 2.8.4 3.9 1.2M14 18l2.3 2.3L21 15.5"/></svg><h3><span>המנהל</span> בוחר ומאשר</h3><p>ההחלטה הסופית תמיד שלו.</p></li>
+      </ol>
+      <h3 class="tools-title">ארבעת הכלים של הסוכן</h3>
+      <table class="tools">
+        <thead><tr><th scope="col">כלי</th><th scope="col">מה הוא עושה</th><th scope="col">מה הוא מחזיר</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><bdi>get_availability</bdi></th><td>בודק מי זמין ומה הסידור הקיים</td><td data-label="מחזיר: ">זמינות, הכשרות, מכסה ושיבוצים</td></tr>
+          <tr><th scope="row"><bdi>update_availability</bdi></th><td>מכין שינוי בזמינות של עובד</td><td data-label="מחזיר: ">בקשת אישור מהמנהל</td></tr>
+          <tr><th scope="row"><bdi>solve_schedule</bdi></th><td>בונה או מעדכן סידור לשבוע</td><td data-label="מחזיר: ">סידור וחלופות, או מה חסר</td></tr>
+          <tr><th scope="row"><bdi>validate_schedule</bdi></th><td>בודק את הסידור מול כל הכללים</td><td data-label="מחזיר: ">תקין, או רשימת הפרות</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">מה עוזר למנהל להחליט</h2>
+      <dl class="help">
+        <div><dt>כשעובד מבטל</dt><dd>עד שלוש אפשרויות להחלפה. בכל אחת רואים כמה עובדים יושפעו, וכמה פעמים בשנה האחרונה המועמד עזר לאחרים או ביקש החלפה בעצמו.</dd></div>
+        <div><dt>כשחסרים עובדים</dt><dd>באיזו משמרת חסר עובד, באיזה תפקיד, ואת מי מהעובדים המוסמכים אפשר לשאול אם יוכל להגיע.</dd></div>
+        <div><dt>כשמשהו כבר לא תקין</dt><dd>אזהרה ברורה במקום הסידור, כדי שאף אחד לא יעבוד לפי סידור שגוי.</dd></div>
+      </dl>
+      <figure class="options">
+        <div tabindex="0" role="region" aria-label="אפשרויות ההחלפה"><img src="static/options.png" width="1877" height="518" loading="lazy"
+          alt="שלוש אפשרויות להחליף את דנה פרץ: אולג פטרוב, שירה גבאי וטל רוזן, ולכל אחת כמה עובדים יושפעו"></div>
+        <figcaption>דנה ביטלה משמרת ערב. האפליקציה מציעה שלושה מחליפים, והמנהל בוחר.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">השוואה בין שני מודלים</h2>
+      <p>אותו סוכן, אותן הנחיות ואותן 34 שאלות: שאלות רגילות, מקרי קצה ושאלות שצריך לבקש בהן הבהרה או לומר שאין מידע. רק המודל משתנה.</p>
+      <p>בדקנו ידנית את כל 68 התשובות, בלי לראות איזה מודל ענה או מה היה הציון האוטומטי.</p>
+      <!-- להשלמה אחרי הניסוי: גרף עם רווח וילסון 95%; לכל מודל אחוז הצלחה, זמן תגובה חציוני,
+           ממוצע בקשות לשאלה וציון משוקלל; המודל שנבחר והסיבה -->
+      <div class="slot graph">כאן יופיע הגרף: אחוז ההצלחה של כל מודל, עם רווח וילסון 95%</div>
+      <p class="chosen"><strong>המודל שנבחר:</strong> ייקבע אחרי הניסוי.</p>
+      <p class="models">המודלים: <bdi>Nemotron 3 Ultra 550B</bdi> ו-<bdi>Nemotron 3.5 Lightning 30B</bdi></p>
+    </div>
+  </section>
+
+  <section class="section tint">
+    <div class="container is-max-desktop">
+      <h2 class="title is-3">מה למדנו מהעבודה עם AI</h2>
+      <p>נעזרנו בכלי AI כדי לתכנן, לכתוב קוד, להכין בדיקות ולמצוא תקלות. התקדמנו מהר, אבל כל שינוי נבדק גם על ידי חברת הקבוצה השנייה.</p>
+      <dl class="help pairs">
+        <div><dt>לא נותנים ל-AI הכול</dt><dd>מודל השפה מבין את הבקשה ובוחר כלים. את השיבוץ ואת הבדיקה עושים תוכנת אופטימיזציה וקוד נפרד, כי שם צריך דיוק.</dd></div>
+        <div><dt>גם בדיקות שעוברות עלולות להטעות</dt><dd>כל 49 הבדיקות הראשונות עברו, ובכל זאת גילינו בביקורת קוד שהסוכן יכול להציג סידור שלא נבדק. מאז הקוד בודק כל סידור חדש בעצמו.</dd></div>
+        <div><dt>לניסוח ההנחיות יש משמעות</dt><dd>כשנכתב שעובד לא זמין ביום מסוים, המודל סגר לפעמים רק משמרת אחת. אחרי שדייקנו את ההנחיה, זה השתפר בבדיקות הפיתוח.</dd></div>
+        <div><dt>גם את הבודק צריך לבדוק</dt><dd>קוד הניקוד פסל תשובות נכונות וקיבל תשובות שגויות. תיקנו אותו לפני הניסוי, והרחבנו את הבדיקה הידנית לכל התשובות.</dd></div>
+      </dl>
+      <p class="lesson">הנחיה למודל היא בקשה, לא הבטחה. <span>האחריות על המערכת נשארת שלנו.</span></p>
+    </div>
+  </section>
+  <section class="try">
+    <div class="container has-text-centered">
+      <h2 class="title is-3">רוצים לנסות?</h2>
+      <a class="button is-rounded main" href="https://shift-scheduling-agent-9sxx8emnffpk45eheh5tsg.streamlit.app/">לאפליקציה</a>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container is-max-desktop has-text-centered">
+    <p>העמוד מבוסס על התבנית <a href="https://github.com/nerfies/nerfies.github.io">Nerfies</a>, ומופץ ברישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he"><bdi>CC BY-SA 4.0</bdi></a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>

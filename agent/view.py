@@ -233,6 +233,13 @@ def options_title(plant: Plant, options: Iterable[dict[str, Any]]) -> str:
     return f"מי יחליף את {_label_name(plant, who)} ב{day_name(day)}, משמרת {SHIFT_NAMES[shift]}?"
 
 
+def choice_text(plant: Plant, option: dict[str, Any]) -> str:
+    """Say who replaces whom in the option the manager picked."""
+    pairs = [f"{_label_name(plant, r['employee'])} במקום {_label_name(plant, r['instead_of'])}"
+             for r in option["replacements"]]
+    return f": {', '.join(pairs)}" if pairs else ""
+
+
 def option_html(plant: Plant, option: dict[str, Any]) -> str:
     """Describe one replacement option for the manager to compare."""
     parts = []
