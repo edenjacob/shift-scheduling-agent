@@ -109,11 +109,31 @@
       <h2 class="title is-3">השוואה בין שני מודלים</h2>
       <p>אותו סוכן, אותן הנחיות ואותן 34 שאלות: שאלות רגילות, מקרי קצה ושאלות שצריך לבקש בהן הבהרה או לומר שאין מידע. רק המודל משתנה.</p>
       <p>בדקנו ידנית את כל 68 התשובות, בלי לראות איזה מודל ענה או מה היה הציון האוטומטי.</p>
-      <!-- להשלמה אחרי הניסוי: גרף עם רווח וילסון 95%; לכל מודל אחוז הצלחה, זמן תגובה חציוני,
-           ממוצע בקשות לשאלה וציון משוקלל; המודל שנבחר והסיבה -->
-      <div class="slot graph">כאן יופיע הגרף: אחוז ההצלחה של כל מודל, עם רווח וילסון 95%</div>
-      <p class="chosen"><strong>המודל שנבחר:</strong> ייקבע אחרי הניסוי.</p>
-      <p class="models">המודלים: <bdi>Nemotron 3 Ultra 550B</bdi> ו-<bdi>Nemotron 3.5 Lightning 30B</bdi></p>
+      <figure class="graph">
+        <h3>אחוז ההצלחה של כל מודל, עם רווח וילסון 95%</h3>
+        <div class="model">
+          <p><bdi>Nemotron 3 Ultra 550B</bdi><strong>79% <span>(27 מתוך 34)</span></strong></p>
+          <div class="plot"><i class="both"></i><i class="range" style="left: 63.2%; width: 26.5%"></i><i class="dot" style="left: 79.4%"></i><span style="left: 63.2%">63%</span><span style="left: 89.7%">90%</span></div>
+        </div>
+        <div class="model">
+          <p><bdi>Nemotron 3.5 Lightning 30B</bdi><strong>85% <span>(29 מתוך 34)</span></strong></p>
+          <div class="plot"><i class="both"></i><i class="range" style="left: 69.9%; width: 23.7%"></i><i class="dot" style="left: 85.3%"></i><span style="left: 69.9%">70%</span><span style="left: 93.6%">94%</span></div>
+        </div>
+        <div class="axis" aria-hidden="true"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
+        <figcaption>הנקודה היא אחוז ההצלחה בניסוי. הקו, רווח וילסון, מראה באיזה טווח סביר שנמצאת ההצלחה האמיתית. הרקע הכחול מסמן איפה הטווחים של שני המודלים חופפים.</figcaption>
+      </figure>
+      <table class="results">
+        <thead><tr><th scope="col">מדד</th><th scope="col"><bdi>Ultra</bdi></th><th scope="col"><bdi>Lightning</bdi></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">תשובות נכונות</th><td>27/34</td><td>29/34</td></tr>
+          <tr><th scope="row">רווח וילסון 95%</th><td><bdi dir="ltr">[0.63, 0.90]</bdi></td><td><bdi dir="ltr">[0.70, 0.94]</bdi></td></tr>
+          <tr><th scope="row">זמן תגובה חציוני</th><td>3.3 שניות</td><td>15.5 שניות</td></tr>
+          <tr><th scope="row">ממוצע בקשות לשאלה</th><td>2.44</td><td>2.85</td></tr>
+          <tr><th scope="row">ציון משוקלל (עד 5)</th><td>4.18</td><td>4.31</td></tr>
+        </tbody>
+      </table>
+      <p class="chosen"><strong>המודל שנבחר: <bdi>Nemotron 3 Ultra</bdi>.</strong> עם 34 שאלות בלבד, אי אפשר לקבוע איזה מודל טוב יותר. לכן בחרנו לפי הכלל שקבענו לפני הניסוי: זמן התגובה ומספר הבקשות. במספר הבקשות שני המודלים קיבלו אותו ציון, ו-<bdi>Ultra</bdi> ענה מהר יותר.</p>
+      <p>הציון המשוקלל של <bdi>Lightning</bdi> גבוה במעט, אבל 80% ממנו הם אחוז ההצלחה, ולפיו אי אפשר להכריע. <a href="https://github.com/edenjacob/shift-scheduling-agent/tree/main/evaluation/results">כל התשובות והתוצאות ב-GitHub</a></p>
     </div>
   </section>
 
