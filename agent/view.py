@@ -86,7 +86,7 @@ def _head(first: str, week_start: str, open_day: int, span: int = 1, extra: str 
     return f'<tr><th class="first"{rows}>{first}</th>{"".join(cells)}{extra}</tr>'
 
 
-def _new_notes(plant: Plant, schedule: Iterable[Assignment], previous: Iterable[Assignment] | None,
+def new_notes(plant: Plant, schedule: Iterable[Assignment], previous: Iterable[Assignment] | None,
                agreed: Container[tuple[str, str, str]]) -> dict[Assignment, str]:
     """Describe each assignment that is new: whom it replaces, or who agreed to come."""
     notes = {}
@@ -101,7 +101,7 @@ def shift_table(plant: Plant, week_start: str, schedule: list[Assignment],
                 previous: Iterable[Assignment] | None = None,
                 agreed: Container[tuple[str, str, str]] = (), open_day: int = 0) -> str:
     """Return a row for each shift and a column for each day, with the names inside."""
-    notes = _new_notes(plant, schedule, previous, agreed)
+    notes = new_notes(plant, schedule, previous, agreed)
     rows = []
     for shift in SHIFTS:
         cells = []
@@ -131,7 +131,7 @@ def people_table(plant: Plant, week_start: str, schedule: list[Assignment],
     By default a day is one column, coloured by shift. With `by_role` every shift has its own
     column and the colour is the role the employee fills in it.
     """
-    notes = _new_notes(plant, schedule, previous, agreed)
+    notes = new_notes(plant, schedule, previous, agreed)
     works = {a[:3]: a for a in schedule}
     days = week_days(week_start)
     rows = []
