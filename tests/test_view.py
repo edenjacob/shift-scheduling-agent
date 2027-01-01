@@ -100,6 +100,32 @@ def test_option_shows_history_and_a_manager_warning() -> None:
     assert "מי יחליף את דנה פרץ ביום ראשון 3.1, משמרת ערב?" == view.options_title(load_plant(), [option])
 
 
+def test_option_says_who_else_moves() -> None:
+    plant = load_plant()
+    friday = "2027-01-08"
+    option = {"replacements": [{"date": "2027-01-05", "shift": "evening",
+                                "instead_of": "דנה פרץ (E06)", "employee": "שירה גבאי (E13)",
+                                "manager_as_operator": False,
+                                "swaps_last_12_months": {"requested": 0, "helped_others": 0}}],
+              "affected": []}
+    before = [Assignment("E06", "2027-01-05", "evening", "machine_operator"),
+              Assignment("E13", friday, "morning", "machine_operator")]
+    direct = Assignment("E13", "2027-01-05", "evening", "machine_operator")
+    assert view.more_changes(plant, option, [direct, before[1]], before) == []
+    assert "שינויים נוספים" not in view.option_html(plant, option)
+
+    # Two employees are named יוסי לוי, so the line has to say which one
+    after = [direct, Assignment("E07", friday, "morning", "machine_operator")]
+    more = view.more_changes(plant, option, after, before)
+    assert more == ["יוסי לוי E07 במקום שירה גבאי, יום שישי 8.1, בוקר"]
+    assert f"<p>{more[0]}</p>" in view.option_html(plant, option, more)
+
+    # Dana and Shira trade shifts
+    after = [direct, Assignment("E06", friday, "morning", "machine_operator")]
+    assert view.more_changes(plant, option, after, before) == [
+        "דנה פרץ במקום שירה גבאי, יום שישי 8.1, בוקר"]
+
+
 def test_employees_with_the_same_name_are_told_apart() -> None:
     plant = load_plant()
     replacement = {"employee": "יוסי לוי (E07)", "instead_of": "יוסי לוי (E03)", "date": WEEK,

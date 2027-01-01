@@ -119,6 +119,15 @@ def show_sidebar(config: Config, busy: bool) -> None:
         st.caption("החלפת מודל מתחילה שיחה חדשה.")
 
 
+def is_proposal(steps: list) -> bool:
+    """Tell if this answer built a current schedule that is not approved yet."""
+    box = state.toolbox
+    built = {s.result["schedule_id"] for s in steps
+             if s.tool == "solve_schedule" and s.result.get("status") == "solved"}
+    return any(i in built and box.approved.get(week) != i and not box.violations(i)
+               for week, i in box.current.items())
+
+
 def show_steps(steps: list) -> None:
     if not steps:
         return
@@ -154,6 +163,8 @@ def show_chat(config: Config, busy: bool) -> None:
                     st.warning(message["text"])
                 else:
                     st.markdown(message["text"])
+                if is_proposal(message.get("steps", [])):
+                    st.info("הסידור הזה הוא הצעה. הוא יאושר רק אחרי לחיצה על **אשר סידור**.")
                 show_steps(message.get("steps", []))
         if busy:
             with st.chat_message("assistant"), st.status("העוזר חושב. זה יכול לקחת עד דקה…") as box:
@@ -320,7 +331,10 @@ def show_options(schedule_id: str, busy: bool) -> None:
         shown = option_id == schedule_id
         with column, st.container(border=True,
                                   key=f"option_card_{number}{'_chosen' if shown else ''}"):
-            st.html(view.option_html(box.plant, options[number - 1]))
+            option, schedule = options[number - 1], box.schedules[option_id][1]
+            before = box.schedules[box.previous(option_id)][1]
+            more = view.more_changes(box.plant, option, schedule, before)
+            st.html(view.option_html(box.plant, option, more))
             label = "✔ נבחרה" if state.chosen == option_id else "מוצגת עכשיו"
             st.button(label if shown else f"בחירה באפשרות {number}",
                       key=f"option_{number}", on_click=choose_option, args=(option_id, number),

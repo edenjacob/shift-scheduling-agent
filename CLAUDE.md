@@ -39,6 +39,9 @@ Python 3.12+, Streamlit, an OpenAI-compatible API, PuLP, pandas, pytest, ruff.
     (coloured by the role in each shift). A partial or outdated invalid schedule is never shown.
     If a change makes the current schedule invalid, the interface hides its tables, options and
     CSV export, and keeps the violations and rebuild guidance visible until a valid schedule exists.
+12. Each replacement option also lists who else moves (`more_changes` in `view.py`), from the
+    difference between the schedules. An answer that built a schedule carries a fixed line saying it
+    is a proposal, until the manager approves it, because a model may write that it was approved.
 
 ## Commands
 - Install: `pip install -r requirements-dev.txt`

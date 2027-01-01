@@ -240,7 +240,22 @@ def choice_text(plant: Plant, option: dict[str, Any]) -> str:
     return f": {', '.join(pairs)}" if pairs else ""
 
 
-def option_html(plant: Plant, option: dict[str, Any]) -> str:
+def more_changes(plant: Plant, option: dict[str, Any], schedule: Iterable[Assignment],
+                 previous: Iterable[Assignment]) -> list[str]:
+    """Say who else moves in an option, besides the replacement itself."""
+    replaced = {(r["date"], r["shift"], _label_name(plant, r["instead_of"]))
+                for r in option["replacements"]}
+    lines = []
+    for (day, shift, _), before, after in changes(schedule, previous):
+        left = [short_name(plant, i) for i in before]
+        if all((day, shift, name) in replaced for name in left):
+            continue
+        came = ", ".join(short_name(plant, i) for i in after)
+        lines.append(f"{came} במקום {', '.join(left)}, {day_name(day)}, {SHIFT_NAMES[shift]}")
+    return lines
+
+
+def option_html(plant: Plant, option: dict[str, Any], more: Iterable[str] = ()) -> str:
     """Describe one replacement option for the manager to compare."""
     parts = []
     several = len(option["replacements"]) > 1
@@ -254,6 +269,8 @@ def option_html(plant: Plant, option: dict[str, Any]) -> str:
             + _numbers([("עובדים שהסידור שלהם משתנה", len(option["affected"])),
                         ("החלפות לטובת אחרים", swaps["helped_others"]),
                         ("בקשות להחלפה", swaps["requested"])]))
+    if lines := [f"<p>{escape(line)}</p>" for line in more]:
+        parts.append(f"<p><b>שינויים נוספים בסידור:</b></p>{''.join(lines)}")
     return f'<div class="option">{"".join(parts)}</div>'
 
 
