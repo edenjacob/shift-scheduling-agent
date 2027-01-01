@@ -22,7 +22,6 @@ body { font-family: Heebo, Arial, sans-serif; color: var(--ink); font-size: 1.18
 .button { font-weight: 500; min-height: 44px; border-color: transparent; color: var(--navy); }
 .button.main { background: #FFD166; font-weight: 700; }
 .button.main:hover { background: #FFC43D; }
-.button.soon { background: transparent; border-color: #8F9CC9; color: #D3DAF0; cursor: default; }
 a:focus-visible { outline: 3px solid #FFD166; outline-offset: 3px; }
 .shot { display: block; width: 100%; max-width: 1080px; height: auto; margin: 0 auto;
   border-radius: 10px; box-shadow: 0 14px 40px rgba(20, 30, 70, .28); }
