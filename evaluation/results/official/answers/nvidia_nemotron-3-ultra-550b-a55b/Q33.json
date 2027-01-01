@@ -1,0 +1,36 @@
+{
+ "case_id": "Q33",
+ "category": "regular",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:26:23+00:00",
+ "seconds": 1.64,
+ "requests": 1,
+ "provider_requests": [
+  {
+   "seconds": 1.64,
+   "finish_reason": "stop",
+   "tokens": 1913
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "האם מנהל משמרת יכול להחליף מפעיל מכונה, והאם מפעיל מכונה יכול להחליף מנהל משמרת?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לפי הכללים:\n- **מנהל משמרת** יכול לעבוד כמפעיל מכונה – רק כשאין ברירה אחרת.\n- **מפעיל מכונה** לעולם לא מחליף מנהל משמרת.",
+   "displayed_text": "לפי הכללים:\n- **מנהל משמרת** יכול לעבוד כמפעיל מכונה – רק כשאין ברירה אחרת.\n- **מפעיל מכונה** לעולם לא מחליף מנהל משמרת.",
+   "replaced": false,
+   "requests": 1,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": []
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Correct asymmetric qualifications and fallback condition; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

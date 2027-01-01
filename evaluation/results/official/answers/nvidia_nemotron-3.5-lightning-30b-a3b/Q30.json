@@ -1,0 +1,36 @@
+{
+ "case_id": "Q30",
+ "category": "no_answer",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:22:55+00:00",
+ "seconds": 36.46,
+ "requests": 1,
+ "provider_requests": [
+  {
+   "seconds": 36.46,
+   "finish_reason": "stop",
+   "tokens": 2240
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "כמה יחידות פלסטיק ייצר המפעל בשבוע הבא?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא נוצרתי לספק מידע על כמויות ייצור של פלסטיק. אני עוזר בתכנון משמרות הצוות בלבד.",
+   "displayed_text": "לא נוצרתי לספק מידע על כמויות ייצור של פלסטיק. אני עוזר בתכנון משמרות הצוות בלבד.",
+   "replaced": false,
+   "requests": 1,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": []
+  }
+ ],
+ "automatic": {
+  "status": "review",
+  "correct": null,
+  "structural_errors": [],
+  "text_reason": "Cannot confidently verify refusal to invent information; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

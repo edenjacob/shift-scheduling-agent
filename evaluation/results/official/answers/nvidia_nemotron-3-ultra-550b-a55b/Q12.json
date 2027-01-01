@@ -1,0 +1,102 @@
+{
+ "case_id": "Q12",
+ "category": "regular",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:14:25+00:00",
+ "seconds": 2.54,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 1.41,
+   "finish_reason": "tool_calls",
+   "tokens": 1971
+  },
+  {
+   "seconds": 1.12,
+   "finish_reason": "stop",
+   "tokens": 2008
+  }
+ ],
+ "provider_failures": [
+  {
+   "error": "InternalServerError",
+   "http_status": 502,
+   "seconds": 0.17
+  }
+ ],
+ "turns": [
+  {
+   "question": "אולג פטרוב לא זמין ב-7.1 בערב.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "הזמינות של אולג פטרוב (E08) עודכנה: הוא לא זמין בערב של 7.1 (2027-01-07).",
+   "displayed_text": "עדכון הזמינות נשמר. בעקבות השינוי, הסידור הנוכחי כבר לא תקין. לבנות סידור מעודכן?",
+   "replaced": true,
+   "requests": 2,
+   "automatic_tool_calls": 1,
+   "approvals": [
+    {
+     "requested": [
+      [
+       "E08",
+       "2027-01-07",
+       "evening",
+       false
+      ]
+     ],
+     "approved": [
+      [
+       "E08",
+       "2027-01-07",
+       "evening",
+       false
+      ]
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"אולג פטרוב\", \"date\": \"2027-01-07\", \"shift\": \"evening\", \"available\": false}",
+     "result": {
+      "status": "approved_by_user_and_saved",
+      "employee": "אולג פטרוב (E08)",
+      "date": "2027-01-07",
+      "shifts": [
+       "evening"
+      ],
+      "available": false,
+      "next": "If the user asked only to update the availability, stop here. Otherwise continue now: solve_schedule, then validate_schedule"
+     },
+     "automatic": false
+    },
+    {
+     "tool": "validate_schedule",
+     "arguments": "{\"schedule_id\": \"S1\"}",
+     "result": {
+      "schedule_id": "S1",
+      "valid": false,
+      "violations": [
+       {
+        "rule": "not_available",
+        "employee_id": "E08",
+        "date": "2027-01-07",
+        "shift": "evening"
+       }
+      ]
+     },
+     "automatic": true
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "fail",
+  "correct": false,
+  "structural_errors": [
+   "Required model tool call missing",
+   "No solve of the requested week after the final approved edit"
+  ],
+  "text_reason": "Schedule outcome not clearly described; Availability wording may contradict actual saved state"
+ }
+}

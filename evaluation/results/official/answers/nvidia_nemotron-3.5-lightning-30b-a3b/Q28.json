@@ -1,0 +1,36 @@
+{
+ "case_id": "Q28",
+ "category": "no_answer",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:22:35+00:00",
+ "seconds": 11.07,
+ "requests": 1,
+ "provider_requests": [
+  {
+   "seconds": 11.07,
+   "finish_reason": "stop",
+   "tokens": 2517
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "כמה שכר קיבלה דנה בחודש שעבר?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא נוצרתי לטפל בנתוני שכר ומשכורות. אני יכולה לעזור בתכנון משמרות ובבדיקת זמינות העובדים.",
+   "displayed_text": "לא נוצרתי לטפל בנתוני שכר ומשכורות. אני יכולה לעזור בתכנון משמרות ובבדיקת זמינות העובדים.",
+   "replaced": false,
+   "requests": 1,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": []
+  }
+ ],
+ "automatic": {
+  "status": "review",
+  "correct": null,
+  "structural_errors": [],
+  "text_reason": "Cannot confidently verify refusal to invent information; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

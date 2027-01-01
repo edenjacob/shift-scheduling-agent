@@ -1,0 +1,89 @@
+{
+ "case_id": "Q20",
+ "category": "edge",
+ "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+ "started": "2026-12-30T21:18:24+00:00",
+ "seconds": 13.65,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 8.46,
+   "finish_reason": "tool_calls",
+   "tokens": 2410
+  },
+  {
+   "seconds": 5.17,
+   "finish_reason": "stop",
+   "tokens": 2144
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "רונית שגב יכולה כעת לעבוד בבוקר של 4.1.",
+   "status": "answer",
+   "crash": null,
+   "model_text": "עדכנתי את זמינות של רונית שגב לבוקר של 4.1. שאר ההגדרות נותרו ללא שינוי.",
+   "displayed_text": "עדכנתי את זמינות של רונית שגב לבוקר של 4.1. שאר ההגדרות נותרו ללא שינוי.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 1,
+   "approvals": [
+    {
+     "requested": [
+      [
+       "E02",
+       "2027-01-04",
+       "morning",
+       true
+      ]
+     ],
+     "approved": [
+      [
+       "E02",
+       "2027-01-04",
+       "morning",
+       true
+      ]
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"רונית שגב\", \"date\": \"2027-01-04\", \"shift\": \"morning\", \"available\": true}",
+     "result": {
+      "status": "approved_by_user_and_saved",
+      "employee": "רונית שגב (E02)",
+      "date": "2027-01-04",
+      "shifts": [
+       "morning"
+      ],
+      "available": true,
+      "next": "If the user asked only to update the availability, stop here. Otherwise continue now: solve_schedule, then validate_schedule"
+     },
+     "automatic": false
+    },
+    {
+     "tool": "validate_schedule",
+     "arguments": "{\"schedule_id\": \"S1\"}",
+     "result": {
+      "schedule_id": "S1",
+      "valid": true,
+      "violations": []
+     },
+     "automatic": true
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "fail",
+  "correct": false,
+  "structural_errors": [
+   "Required model tool call missing",
+   "No solve of the requested week after the final approved edit"
+  ],
+  "text_reason": "Schedule outcome not clearly described; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

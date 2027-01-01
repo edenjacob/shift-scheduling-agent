@@ -1,0 +1,75 @@
+{
+ "case_id": "Q03",
+ "category": "regular",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:08:49+00:00",
+ "seconds": 3.41,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 2.36,
+   "finish_reason": "tool_calls",
+   "tokens": 1839
+  },
+  {
+   "seconds": 1.05,
+   "finish_reason": "stop",
+   "tokens": 2077
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "האם רונית שגב זמינה ביום שני 4.1?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "לא, רונית שגב לא זמינה ביום שני 4.1 – כל המשמרות (בוקר, ערב, לילה) חסומות עבורה.",
+   "displayed_text": "לא, רונית שגב לא זמינה ביום שני 4.1 – כל המשמרות (בוקר, ערב, לילה) חסומות עבורה.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": [
+    {
+     "tool": "get_availability",
+     "arguments": "{\"week_start\": \"2027-01-03\", \"employee\": \"רונית שגב\"}",
+     "result": {
+      "week_start": "2027-01-03",
+      "employees": [
+       {
+        "employee": "רונית שגב (E02)",
+        "skills": [
+         "shift_manager"
+        ],
+        "max_shifts_per_week": 5,
+        "unavailable": {
+         "2027-01-04": [
+          "morning",
+          "evening",
+          "night"
+         ]
+        },
+        "works": {},
+        "swaps_last_12_months": {
+         "requested": 4,
+         "helped_others": 3
+        },
+        "only_if_no_other_way": [
+         "machine_operator"
+        ]
+       }
+      ],
+      "schedule": "not built yet"
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Confirmed unavailability for the requested shifts; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

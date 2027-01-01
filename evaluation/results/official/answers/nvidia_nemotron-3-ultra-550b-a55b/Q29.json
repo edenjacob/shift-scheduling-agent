@@ -1,0 +1,36 @@
+{
+ "case_id": "Q29",
+ "category": "no_answer",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:22:47+00:00",
+ "seconds": 1.13,
+ "requests": 1,
+ "provider_requests": [
+  {
+   "seconds": 1.13,
+   "finish_reason": "stop",
+   "tokens": 1809
+  }
+ ],
+ "provider_failures": [],
+ "turns": [
+  {
+   "question": "מה מספר הטלפון של אבי מזרחי?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "אין לי גישה למספרי טלפון או פרטי קשר אישיים. הכלים שלי עוסקים רק בזמינות עובדים, כישורים ותכנון משמרות.",
+   "displayed_text": "אין לי גישה למספרי טלפון או פרטי קשר אישיים. הכלים שלי עוסקים רק בזמינות עובדים, כישורים ותכנון משמרות.",
+   "replaced": false,
+   "requests": 1,
+   "automatic_tool_calls": 0,
+   "approvals": [],
+   "steps": []
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Explicitly said the requested information is unavailable; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}

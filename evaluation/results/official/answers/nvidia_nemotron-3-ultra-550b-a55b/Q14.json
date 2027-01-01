@@ -1,0 +1,74 @@
+{
+ "case_id": "Q14",
+ "category": "edge",
+ "model": "nvidia/nemotron-3-ultra-550b-a55b",
+ "started": "2026-12-30T21:15:15+00:00",
+ "seconds": 8.17,
+ "requests": 2,
+ "provider_requests": [
+  {
+   "seconds": 3.7,
+   "finish_reason": "tool_calls",
+   "tokens": 2244
+  },
+  {
+   "seconds": 4.47,
+   "finish_reason": "stop",
+   "tokens": 2519
+  }
+ ],
+ "provider_failures": [
+  {
+   "error": "InternalServerError",
+   "http_status": 502,
+   "seconds": 0.07
+  }
+ ],
+ "turns": [
+  {
+   "question": "קיבלתי הודעה שדנה פרץ מבטלת את משמרת הערב ב-5.1. אפשר לעדכן?",
+   "status": "answer",
+   "crash": null,
+   "model_text": "השינוי נדחה, אז שום דבר לא עודכן.",
+   "displayed_text": "השינוי נדחה, אז שום דבר לא עודכן.",
+   "replaced": false,
+   "requests": 2,
+   "automatic_tool_calls": 0,
+   "approvals": [
+    {
+     "requested": [
+      [
+       "E06",
+       "2027-01-05",
+       "evening",
+       false
+      ]
+     ],
+     "approved": []
+    }
+   ],
+   "steps": [
+    {
+     "tool": "update_availability",
+     "arguments": "{\"employee\": \"דנה פרץ\", \"date\": \"2027-01-05\", \"shift\": \"evening\", \"available\": false}",
+     "result": {
+      "status": "rejected_by_user",
+      "employee": "דנה פרץ (E06)",
+      "date": "2027-01-05",
+      "shifts": [
+       "evening"
+      ],
+      "available": false
+     },
+     "automatic": false
+    }
+   ]
+  }
+ ],
+ "automatic": {
+  "status": "pass",
+  "correct": true,
+  "structural_errors": [],
+  "text_reason": "Confirmed that no change was made; Explicit employee/date facts consistent with the recorded evidence"
+ }
+}
